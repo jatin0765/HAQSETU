@@ -20,7 +20,7 @@
 | 16 | What did the team build? | Each member should explain one module and say which tools, including AI assistants, were used. Check the hackathon's disclosure rule. |
 
 
-## Added for v0.7
+## AI, fairness and cost
 **Where is the AI, really?** Speech in and out (browser stand-in for Bhashini), an optional second reader for free text (D3), and an explainable priority score for who to call first on a storm day. Coverage, deadlines and escalation are plain versioned rules, because a wrong model answer can cost a farmer his claim.
 
 **Isn't the priority score unfair to low-score farmers?** It changes only the order of voice calls. Every opted-in farmer gets the SMS within about 40 minutes, deadline calls for open cases never pause, and nobody is dropped. Every point of the score is shown with its reason.
@@ -31,7 +31,7 @@
 
 **Can the farmer follow his own case?** Yes: key 2 on the call or SMS STATUS reads the last steps of his case from its timeline, with no amounts or bank details.
 
-## Added for v0.8
+## Calling, trust and status
 **Can the farmer call you?** Yes: call in, or give a free missed call and HAQSETU calls back. The main menu offers report, status, PM-KISAN, nearest CSC and a person. A dropped call resumes where it stopped.
 
 **How does he know the call is real?** Every call to a registered farmer starts with his HAQSETU code (given at the CSC camp) and "we never ask for OTP, PIN or bank details". An unknown number can report but cannot hear status.

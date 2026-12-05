@@ -61,18 +61,18 @@ Coverage, deadlines, escalation and PM-KISAN diagnosis are plain rules. No model
 - Bhashini, telephony, 8 kHz phone audio.
 - Deck edits (slides 3, 5, 8) are still to do.
 
-## Added in v0.7
+## Outbound call, prioritisation and voice pack
 - **Ringing outbound call** (`src/input/ringtone.ts`): rings until Answer; ring stops on pickup.
 - **Storm-day prioritisation** (`src/domain/priority.ts`): explainable weighted score; changes only the call order.
 - **Voice pack** (`src/input/voicePack.ts`, Judge demo → Voice pack): recorded human prompts replace the speech engine for fixed lines.
 - **Status readout** (`src/domain/statusReadout.ts`): key 2 / SMS STATUS.
 
-## Hand-written spoken scripts (v0.7.1)
+## Hand-written spoken scripts
 - `src/input/spokenScript.ts`: every fixed prompt has a natural, fully-phrased Devanagari script ("हाँ के लिए एक, नहीं के लिए दो दबाइए"); 14447 is said "चौदह चार सौ सैंतालीस"; case numbers are spelled digit by digit; calm pace (rate 0.94) with a 150 ms breath between sentences.
 - Style and the Odia lines are taken from the team's AI Studio prototype (`i18n.ts` PROMPTS), adapted so every spoken key matches this call's menus. A test fails if any script speaks a key the screen does not offer.
 - Odia: real Odia script with an or-IN voice; otherwise Odia written in Devanagari for the Hindi voice. DRAFT, needs a native-speaker check.
 - That prototype had no audio files; its "voice" was these scripts on the browser's speech engine. Recorded human audio still goes through the Voice pack tab.
 
-## Confidence routing (v0.12)
+## Confidence routing
 
 Every voice answer for which the recogniser reports a confidence is routed by it (`src/config/ai.ts` SPEECH_CONFIDENCE): at or above **high** it is accepted and read back; between **low** and **high** it is read back and the farmer presses or says 1 (right) or * (change); below **low** the question is asked again; after two misses the call moves to the numbered keypad, and if no key is pressed a human callback is booked with a low-confidence flag. The interim/stable fast paths (no recogniser confidence available) act only on a single unambiguous answer and are stored with confidence "—". **Thresholds: provisional, not yet measured (high 0.85, low 0.5)**; measured thresholds replace them only when `tools/speech_eval/results.json` exists (docs/MEASUREMENT_PROTOCOL.md). Each answer's source, confidence and confirmation is stored on the case (`answersMeta`) and shown to the officer; transcripts are erased on consent withdrawal.

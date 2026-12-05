@@ -60,7 +60,7 @@ See `docs/DATABASE_SCHEMA.md` for field-level detail.
 5. Every officer action (`officerAction()`) appends to the case timeline and to the
    separate hash-chained audit log.
 
-## v0.12 additions
+## Consent, withdrawal and speech-confidence modules
 - `src/domain/consentLedger.ts`: fail-closed (`getConsents` -> `{records, failed}`, `recordConsent` throws, `contactDecision`, in-memory `contactSuppressed`).
 - `src/domain/withdrawal.ts`: write A–D, re-read and verify, clear session, erase; `ok:false` -> failure screen + suppression.
 - `src/config/ai.ts`: `SPEECH_CONFIDENCE` (provisional until measured); `src/input/useCallInput.ts` routes voice answers by it; `src/input/answerLog.ts` -> `CaseRecord.answersMeta`.

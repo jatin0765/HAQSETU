@@ -1,4 +1,4 @@
-# Helpline features (v0.9, 4 Dec 2026)
+# Helpline features
 
 Status: **BUILT** = in the code and tested · telephony and SMS remain **SIMULATED** (no real call or SMS is sent).
 
@@ -25,7 +25,7 @@ Status: **BUILT** = in the code and tested · telephony and SMS remain **SIMULAT
 | 19 | One key map | cause 1–8 (8 = keet ya rog) · * back · # continue · 0 then 1 withdraw · 8 why · 9 a person · menu 2 status · 4 CSC (shown beside the phone) | `inbound_flow.py` |
 | 20 | Tests and docs | See the "Last full run" line in README.md and BUILD.md (checked by `npm run check-consistency`). | `npm test`, `python3 tests/e2e/run_all.py` |
 
-## Added in v0.12
+## Consent safety, confidence routing and pest alerts
 
 | # | Feature | What it does | Test |
 |---|---|---|---|

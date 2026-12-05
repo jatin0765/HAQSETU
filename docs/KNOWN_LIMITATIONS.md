@@ -1,4 +1,4 @@
-# Known limitations (as of 4 Dec 2026, v0.8)
+# Known limitations
 
 - **Synthetic data only.** No real farmer, policy or scheme data; government connectors are mocked and labelled.
 - **Storage is this browser's localStorage / IndexedDB**, not PostgreSQL. Data stays on the demo machine.

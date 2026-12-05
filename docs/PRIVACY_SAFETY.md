@@ -20,7 +20,7 @@
 
 No server-side access control, encryption at rest, real authentication, retention schedule or legal review (including the Digital Personal Data Protection Act, 2023). Do not enter real farmer data.
 
-## Fail-closed consent rules (v0.12)
+## Fail-closed consent rules
 
 - **Unreadable ledger = no consent.** `getConsents()` reports a storage or parse error as `failed`; it is never read as "no entry". Every contact decision (`contactDecision()` / `farmerContactAllowed()`) returns *not allowed* when the ledger cannot be read. A missing ledger row is not consent either: seeded synthetic farmers have scope A written to the ledger at seeding (synthetic opt-in at a CSC camp).
 - **A consent that cannot be saved is not given.** `recordConsent()` throws on a failed write. The call then shows "Anumati ki jaankari abhi padhi nahi ja saki. Insaan se baat: 9" and looks nothing up.

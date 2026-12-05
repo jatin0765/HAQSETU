@@ -1,4 +1,4 @@
-# Built vs. Simulated vs. Designed (as of 4 Dec 2026, v0.8)
+# Built vs. simulated vs. designed
 
 **BUILT** = implemented and tested · **SIMULATED** = works on synthetic/mock data, labelled "demo data" · **DESIGNED** = specified, not built.
 
