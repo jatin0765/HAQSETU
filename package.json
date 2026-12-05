@@ -1,0 +1,29 @@
+{
+  "name": "haqsetu-prototype",
+  "version": "0.12.3",
+  "private": true,
+  "description": "HAQSETU \u2014 voice-first crop-loss reporting helper (Code Relay 5.0 prototype, synthetic data only)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/check-consistency.mjs && node tests/run-unit.mjs && node tests/guardrails.mjs && node tests/parser-property.mjs && node tests/parser-adversarial.mjs && node tests/parser-targeted.mjs",
+    "test:e2e": "python3 tests/e2e/run_all.py",
+    "typecheck": "tsc -p tsconfig.json",
+    "serve": "node server/server.mjs",
+    "check-consistency": "node tests/check-consistency.mjs",
+    "test:guardrails": "node tests/guardrails.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

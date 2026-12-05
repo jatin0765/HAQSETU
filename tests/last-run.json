@@ -1,0 +1,44 @@
+{
+  "parser": {
+    "pass": 106,
+    "total": 106
+  },
+  "inapp": {
+    "pass": 162,
+    "total": 162
+  },
+  "e2e": {
+    "voice_flow": {
+      "pass": 19,
+      "fail": 0
+    },
+    "ease_of_use": {
+      "pass": 6,
+      "fail": 0
+    },
+    "inbound_flow": {
+      "pass": 25,
+      "fail": 0
+    },
+    "pmkisan_flow": {
+      "pass": 9,
+      "fail": 0
+    },
+    "privacy_flow": {
+      "pass": 13,
+      "fail": 0
+    },
+    "confidence_flow": {
+      "pass": 10,
+      "fail": 0
+    },
+    "pest_flow": {
+      "pass": 8,
+      "fail": 0
+    },
+    "static_host": {
+      "pass": 5,
+      "fail": 0
+    }
+  }
+}

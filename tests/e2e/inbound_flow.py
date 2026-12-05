@@ -1,0 +1,80 @@
+# Inbound helpline flows in headless Chromium (mocked speech): farmer calls in, main menu, status, CSC booking,
+# talk to a person, dropped call -> missed call -> resume, family SMS (consent D), wild-animal photo help,
+# unregistered number. Run from the repo root: python3 tests/e2e/inbound_flow.py
+import asyncio, re, os
+from playwright.async_api import async_playwright
+URL = 'file://' + os.path.abspath('index.html')
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); ctx = await b.new_context(viewport={'width': 1400, 'height': 1000})
+        await ctx.add_init_script(path='tests/e2e/speech-mock.js'); pg = await ctx.new_page()
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console error: ' + m.text) if m.type == 'error' else None)
+        await pg.goto(URL); await pg.wait_for_timeout(1000)
+        ph = pg.locator('.hq-phone')
+        ok = lambda c, m: print(('PASS ' if c else 'FAIL ') + m)
+        async def click(rx, force=False): await ph.locator('button', has_text=re.compile(rx)).first.click(force=force); await pg.wait_for_timeout(350)
+        async def key(n): await pg.locator(f'.hq-flip [aria-label="{n}"]').click(); await pg.wait_for_timeout(60)
+        async def dial_haqsetu():
+            for d in '18000004247': await key(f'Key {d}')
+            await key('Call / answer (green key)')
+        async def scr():
+            return await pg.evaluate("(document.querySelector('.hq-callscreen .hq-sys')?.textContent) || (document.querySelector('.hq-callscreen')?.innerText || '').slice(0, 80)")
+        # 1. farmer calls in
+        await dial_haqsetu(); await pg.wait_for_timeout(4000)
+        ok('LANGUAGE' in await scr(), 'farmer types the toll-free number on the keypad, presses green -> IVR answers with the language menu')
+        await click(r'^1\s*Hindi')
+        t = await ph.inner_text(); ok('HAQSETU code hai 47' in t, 'consent prompt includes the trust code 47')
+        await click(r'^1\s*(Yes|Haan)')
+        ok('MAIN MENU' in await scr(), 'after consent an inbound caller gets the main menu (no alert question)')
+        t = await ph.inner_text(); ok('muavze ki rakam ya manzoori nahi' in t, 'main menu says HAQSETU never states compensation amount or approval')
+        await click(r'^2\s*My case status'); t = await ph.inner_text()
+        ok('STATUS' in await scr() and ('ka haal' in t or 'koi case nahi' in t), 'menu 2 reads the case status from the timeline')
+        await click(r'^\*\s*Main menu'); await click(r'^4\s*Nearest CSC')
+        t = await ph.inner_text(); ok('Raghunathpur' in t and 'Aadhaar' in t, 'menu 4: nearest CSC, hours and documents to carry')
+        await click(r'^1\s*Tomorrow morning'); ok('CSC VISIT BOOKED' in await scr(), 'CSC visit booked by keypad')
+        await click(r'^\*\s*Back'); await click(r'^9\s*—\s*Insaan')
+        ok('TALK TO A PERSON' in await scr(), 'key 9 opens "talk to a person" from any screen')
+        await click(r'^2\s*This evening'); ok('CALLBACK BY A PERSON' in await scr(), 'person callback booked for the chosen time')
+        await click(r'^\*\s*Back'); await click(r'^1\s*Report crop loss'); await click(r'^2\s*Hail')
+        ok('Q2' in await scr(), 'report path from the menu reaches the date question')
+        # 2. call drops -> missed call -> resume
+        await key('End call (red key)'); await pg.wait_for_timeout(500)
+        ok(await pg.locator('.hq-os').count() == 1, 'red key ends the call and returns to the home screen')
+        await dial_haqsetu(); await pg.wait_for_timeout(800); await key('End call (red key)'); await pg.wait_for_timeout(3000)
+        ok(await pg.locator('.hq-ringing').count() == 1, 'missed call -> HAQSETU rings the farmer back')
+        await pg.get_by_role('button', name='Answer call').click(force=True); await pg.wait_for_timeout(400)
+        await click(r'^1\s*Hindi'); await click(r'^1\s*(Yes|Haan)')
+        t = await ph.inner_text(); ok('RESUME' in await scr() and 'nuksan ka kaaran batane tak' in t, 'callback offers to resume where the dropped call stopped')
+        await click(r'^1\s*Continue'); ok('Q2' in await scr(), 'resume continues at the date question with the cause kept')
+        await click(r'^1\s*Today'); await click(r'^1\s*Plot 1'); await click('Open case now'); await click('Next: sharing'); await click(r'^1'); await click(r'^1')
+        ok('SCOPE D' in await scr(), 'after consent C the farmer is asked about an SMS copy to his son (consent D)')
+        await click(r'^1\s*Yes, SMS my son'); await click('Hand dossier'); await click('Notify farmer')
+        btns = [x.split('\n')[0] for x in await ph.locator('button').all_inner_texts()]
+        ok(all(k in btns for k in ['8', '2', '4']) and any(x.startswith('9') for x in btns), f'final screen keys 8 / 2 / 4 / 9 follow the key map {btns}')
+        # 3. officer + CSC desk
+        await pg.get_by_role('button', name='CSC & Officer').click(); await pg.wait_for_timeout(400)
+        body = await pg.inner_text('main'); ok('Visits booked from calls' in body and 'Tomorrow morning' in body, 'CSC desk shows the booking with a document checklist')
+        await pg.get_by_role('button', name=re.compile('Officer dashboard')).first.click(); await pg.wait_for_timeout(400)
+        if await pg.locator('main input[type=password]').count():
+            await pg.locator('main input[type=password]').fill('haqsetu')
+            await pg.get_by_role('button', name='Continue').click(); await pg.wait_for_timeout(300)
+            code = re.search(r'\b(\d{6})\b', await pg.inner_text('main'))
+            await pg.locator('main input').last.fill(code.group(1) if code else '000000')
+            await pg.get_by_role('button', name=re.compile('Verify')).click(); await pg.wait_for_timeout(800)
+        body = await pg.inner_text('main')
+        ok('missed call → called back' in body and 'family SMS' in body, 'officer sees how the case came in and the family-SMS consent')
+        ok('farmer asked for a person' in body and 'call this evening' in body, 'officer callback queue shows the time the farmer chose')
+        # 4. wild animal photo help + unregistered number
+        await pg.get_by_role('button', name='Farmer', exact=True).click(); await pg.wait_for_timeout(300)
+        await pg.get_by_role('button', name='Reset demo data').click(); await pg.get_by_role('button', name='Yes, reset').click(); await pg.wait_for_timeout(1200)
+        await pg.locator('.hq-demo-controls input[type=checkbox]').check()
+        await dial_haqsetu(); await pg.wait_for_timeout(4000)
+        await click(r'^1\s*Hindi'); t = await ph.inner_text(); ok('code hai 47' not in t, 'unregistered number: no trust code is spoken')
+        await click(r'^1\s*(Yes|Haan)'); await click(r'^2\s*My case status')
+        ok('registered number par' in await ph.inner_text(), 'unregistered number cannot hear case status')
+        await click(r'^1\s*Report crop loss'); await click(r'^5\s*Wild'); await click(r'^1\s*Today'); await click(r'^1\s*Plot 1'); await click('Open case now'); await click('Next: sharing')
+        ok('PHOTO NEEDED' in await scr(), 'wild-animal case gets photo help before sharing consent')
+        await click(r'^1\s*How to take'); ok('Crop Insurance App kholiye' in await ph.inner_text(), 'key 1 explains how to take the app photo')
+        await click(r'^2\s*Saathi visits'); ok('Saathi kal subah' in await ph.inner_text(), 'key 2 books a Saathi home visit for the photo')
+        print(('PASS ' if not errs else 'FAIL ') + 'no page errors and no console errors'); print('ERRORS', errs[:5]); await b.close()
+asyncio.run(main())

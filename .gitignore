@@ -1,0 +1,17 @@
+# Dependencies (recreated by `npm install`)
+node_modules/
+
+# Local secrets: never commit API keys
+.env
+.env.*
+
+# Build and tool output
+dist/
+__pycache__/
+*.pyc
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

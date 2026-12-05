@@ -1,0 +1,4 @@
+id,lang,condition,recogniser,reference,menu,expected_key,hypothesis
+FORMAT-EXAMPLE-1,hi,quiet,example-not-a-result,ओले गिरे,CAUSE,2,ओले गिरे
+FORMAT-EXAMPLE-2,hi,quiet,example-not-a-result,दो दिन पहले,WHEN,3,दो दिन पहले
+FORMAT-EXAMPLE-3,hi,quiet,example-not-a-result,दो दिन पहले,WHEN,3,तो दिन पहले
