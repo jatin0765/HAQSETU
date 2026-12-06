@@ -7,9 +7,15 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 
 | | |
 |---|---|
-| **Live demo** | [jatin0765.github.io/HAQSETU](https://jatin0765.github.io/HAQSETU/) |(`https://<username>.github.io/<repo>/`) |
-| **Demo video (3 min)** | *add the YouTube / Drive link* |
+| **Live demo** | [jatin0765.github.io/HAQSETU](https://jatin0765.github.io/HAQSETU/) |
+| **Demo video (3 min)** | *coming soon* |
 | **Version** | 1.0.0 · all data is synthetic · no API keys needed |
+
+### At a glance
+- **Who:** smallholder farmers on keypad phones, in Hindi and Odia, with a CSC or Saathi assisted mode.
+- **What:** a weather or pest alert, then a call; the loss report by keypad or voice; a case that is followed up until a person files it with 14447 or the Crop Insurance App.
+- **Why it is safe:** no model decides coverage, deadlines or claims; consent is fail-closed; every step is in a hash-chained audit log; an unsure answer always goes to a person.
+- **Try it:** open the live demo, press **Send area alert SMS**, then the green key.
 
 ---
 
@@ -64,7 +70,9 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 
 ## 3. Quick start
 
-**No install (recommended):** open `index.html` in Microsoft Edge (most natural Hindi voice) or Chrome. Everything runs in the browser on synthetic data.
+**Fastest:** open the [live demo](https://jatin0765.github.io/HAQSETU/) in Microsoft Edge or Chrome.
+
+**No install, offline:** download the repository and open `index.html` in Microsoft Edge (most natural Hindi voice) or Chrome. Everything runs in the browser on synthetic data.
 
 **With live rainfall (optional):**
 ```bash
@@ -142,12 +150,19 @@ The prototype has **7 live failure switches and 3 one-click drills**: source dow
 
 ## 8. Architecture and tech stack
 
-```
-Farmer (keypad phone) ──► IVR + SMS ──► Consent ledger ──► Event + coverage rules ──► Case store
-                              │                                   │                      │
-                              ▼                                   ▼                      ▼
-                    Voice AI (speech in/out,            Deadline Guardian         Officer / CSC desks
-                    confidence routing)                 (72 h from the event)     Hash-chained audit log
+```mermaid
+flowchart LR
+    F["Farmer<br/>keypad phone"] --> IVR["IVR + SMS<br/>keypad · voice · missed call"]
+    IVR --> V["Voice AI<br/>speech in/out, confidence routing"]
+    IVR --> C["Consent ledger<br/>4 scopes, fail-closed"]
+    C --> R["Event + coverage rules<br/>versioned, never 'not covered'"]
+    R --> K["Case store"]
+    K --> G["Deadline Guardian<br/>72 h from the event date"]
+    G --> O["Officer and CSC desks"]
+    K --> A["Hash-chained audit log"]
+    O -->|"ticket + photo via 14447 / app"| K
+    S["Records: policy, land, bank,<br/>PM-KISAN (demo adapters)"] --> R
+    W["Open-Meteo rainfall<br/>official alert feed"] --> IVR
 ```
 
 | Layer | Prototype (built) | Pilot (designed) | Why |
@@ -222,7 +237,7 @@ Last full run: parser 106/106 · in-app 162/162 · e2e voice_flow 19 · inbound_
 ## 12. Project structure
 
 ```
-HAQSETU_RuntimeRaita/
+HAQSETU/
 ├── index.html            # the whole app in one file (built from src/): open it in a browser
 ├── build.mjs             # esbuild: bundles src/ into index.html using src/template.html
 ├── src/
