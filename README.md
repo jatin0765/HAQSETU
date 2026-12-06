@@ -22,20 +22,23 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 ## Contents
 1. [The problem](#1-the-problem)
 2. [What HAQSETU does](#2-what-haqsetu-does)
-3. [Quick start](#3-quick-start)
-4. [Three-minute demo](#4-three-minute-demo)
-5. [Design pillars](#5-design-pillars)
-6. [Where the AI is, and where it is not](#6-where-the-ai-is-and-where-it-is-not)
-7. [Failure handling](#7-failure-handling)
-8. [Architecture and tech stack](#8-architecture-and-tech-stack)
-9. [Privacy and data](#9-privacy-and-data)
-10. [Scale and cost](#10-scale-and-cost)
-11. [Testing and quality](#11-testing-and-quality)
-12. [Project structure](#12-project-structure)
-13. [Round 1 ground rules](#13-round-1-ground-rules)
-14. [Limitations and next steps](#14-limitations-and-next-steps)
-15. [Documentation](#15-documentation)
-16. [Team](#16-team)
+3. [Key features](#3-key-features)
+4. [Quick start](#4-quick-start)
+5. [Three-minute demo](#5-three-minute-demo)
+6. [Design pillars](#6-design-pillars)
+7. [Where the AI is, and where it is not](#7-where-the-ai-is-and-where-it-is-not)
+8. [Failure handling](#8-failure-handling)
+9. [Safety guarantees](#9-safety-guarantees)
+10. [Architecture and tech stack](#10-architecture-and-tech-stack)
+11. [Privacy and data](#11-privacy-and-data)
+12. [Accessibility and inclusion](#12-accessibility-and-inclusion)
+13. [Scale and cost](#13-scale-and-cost)
+14. [Testing and quality](#14-testing-and-quality)
+15. [Project structure](#15-project-structure)
+16. [Round 1 ground rules](#16-round-1-ground-rules)
+17. [Limitations and next steps](#17-limitations-and-next-steps)
+18. [Documentation](#18-documentation)
+19. [Team](#19-team)
 
 ---
 
@@ -68,7 +71,43 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 
 ---
 
-## 3. Quick start
+## 3. Key features
+
+### For the farmer (keypad phone, no app, no data)
+- **Proactive alert:** an official weather alert sends opted-in farmers a Hindi SMS and then a call; a pest alert sends an SMS with where to get advice (no pesticide doses are ever given).
+- **Call in, or give a free missed call:** HAQSETU rings back. An outbound call rings until he answers; an unanswered call is logged as "not reached", with no case and no clock.
+- **Hindi and Odia, switchable mid-call:** natural spoken Hindi; Odia lines are marked as drafts until a native speaker checks them.
+- **Keypad or voice for every answer:** every voice answer is read back ("Theek hai, ole"); an unsure answer must be confirmed with 1, and `*` changes the last answer.
+- **Trust before data:** each registered farmer hears his own trust code and "we never ask for OTP, PIN or bank details"; he can hang up and call 1800-000-4247 back to check.
+- **Consent by key, scope by scope:** lookup, sharing with the officer and insurer, Saathi view and a family SMS copy; 0 then 1 withdraws at any time.
+- **Status any time:** key 2 reads the case's last steps; key 9 reaches a person; key 4 books a CSC visit.
+- **Resume after a dropped call:** the next call picks up where he stopped, without asking the same questions again.
+- **SMS-only path** for farmers who cannot talk on the phone: `HAQ OLE KAL` opens a case, `STATUS` reads it, `STOP` withdraws consent, `HELP` lists the commands.
+- **Stuck PM-KISAN payment (menu 3):** the last 4 digits of his scheme reference give the status (eKYC, land or bank seeding, name mismatch) and the next step, plus a case and an SMS.
+
+### For the officer
+- **Live queue sorted by hours left**, with uncertain cases near the top and completed cases last; masked farmer IDs.
+- **Clear case states:** AT RISK, UNCERTAIN, PHOTO DUE, COMPLETE. A 14447 ticket alone is not "complete" while a required photo is due.
+- **Actions:** record the 14447 ticket and photo, mark reviewed, escalate, send a CSC visit, merge near-duplicates, close with a written outcome. A closed case is locked.
+- **Per-answer evidence:** each answer shows whether it came from the keypad or voice, and the speech confidence.
+- **Deadline Guardian alerts:** flag at 36 h, call at 48 h, senior officer at 60 h, automatic routing to a backup officer when the assigned officer is away.
+- **Audit log viewer** with a hash-chain integrity check.
+
+### For CSC operators and Saathi helpers
+- **Assisted mode:** a Saathi drafts the report with the farmer; the CSC checks identity and files via 14447 or the Crop Insurance App.
+- **Offline CSC queue:** reports taken without network keep one provisional case ID and sync later without creating duplicates.
+
+### For judges (inside the prototype)
+- **3-minute guided demo**, a **failure panel** with 7 live switches (source down, noisy audio, call drop, sources disagree, SMS fails, officer away, farmer unreachable) and 3 one-click drills.
+- **Scale & cost:** a storm-day simulation with an explainable call-priority score.
+- **System & measures:** the "where the AI is" table, read from the same config the code uses.
+- **Testing:** the in-app test suite runs in the browser.
+- **Voice pack:** record a real voice for each fixed prompt; recorded prompts replace the speech engine.
+- **Demo clock:** +6 h, +12 h, +24 h jumps to show the Deadline Guardian working.
+
+---
+
+## 4. Quick start
 
 **Fastest:** open the [live demo](https://jatin0765.github.io/HAQSETU/) in Microsoft Edge or Chrome.
 
@@ -91,7 +130,7 @@ Details: [`BUILD.md`](BUILD.md).
 
 ---
 
-## 4. Three-minute demo
+## 5. Three-minute demo
 
 1. **Alert.** In *Farmer → Demo controls*, press **Send area alert SMS**. Open the SMS on the flip phone and press the **green** key to call HAQSETU (or use *HAQSETU calls Ramesh* for the outbound call).
 2. **Call.** Choose Hindi → consent → cause, day, plot by keypad or voice ("ole", "kal", "ek"). Each voice answer is read back.
@@ -103,7 +142,7 @@ Details: [`BUILD.md`](BUILD.md).
 
 ---
 
-## 5. Design pillars
+## 6. Design pillars
 
 All six pillars are implemented and can be seen in the journey.
 
@@ -118,7 +157,7 @@ All six pillars are implemented and can be seen in the journey.
 
 ---
 
-## 6. Where the AI is, and where it is not
+## 7. Where the AI is, and where it is not
 
 | Part | What it is | What it decides | Status |
 |---|---|---|---|
@@ -130,7 +169,7 @@ All six pillars are implemented and can be seen in the journey.
 
 ---
 
-## 7. Failure handling
+## 8. Failure handling
 
 | Failure | What the system does | How a person finds out |
 |---|---|---|
@@ -148,7 +187,25 @@ The prototype has **7 live failure switches and 3 one-click drills**: source dow
 
 ---
 
-## 8. Architecture and tech stack
+## 9. Safety guarantees
+
+These rules are enforced in code and checked by automated tests on every `npm test` run, not just written down.
+
+| Guarantee | How it is enforced | Test |
+|---|---|---|
+| The farmer is never told "covered" or "not covered" | Every farmer-facing line (screen, spoken Hindi and Odia, SMS, voice-pack prompts) is scanned; the insurer decides | `tests/guardrails.mjs` (G1) |
+| An alert never starts the 72-hour clock | Deadlines are computed only from the event date the farmer gives (from 00:00 of that day) | `tests/guardrails.mjs` (G2) |
+| Overdue reminders fire at once, and a dropped call never resets the clock | The Guardian rebuilds its timers from the event date | `tests/guardrails.mjs` (G8) |
+| A closed case cannot be changed | Every officer action on a closed case is refused | `tests/guardrails.mjs` (G7) |
+| Withdrawal is honest | The audit log records exactly what was withdrawn, erased and kept, including any step that failed | `tests/guardrails.mjs` (G5) |
+| Consent fails closed | If the consent record cannot be read or saved, there is no lookup, no SMS and no call | in-app suite, `tests/e2e/privacy_flow.py` |
+| An ambiguous answer is never recorded | "ek minute ruko" (wait a minute), "nahi ek" (no + one) and similar are refused and asked again | `tests/parser-adversarial.mjs` |
+| An unregistered number hears no status | Status needs the registered number (PM-KISAN: the reference's last 4 digits) | `tests/e2e/privacy_flow.py` |
+| No model decides anything | Coverage, deadlines, escalation and PM-KISAN diagnosis are plain, versioned rules | rules-engine tests in the in-app suite |
+
+---
+
+## 10. Architecture and tech stack
 
 ```mermaid
 flowchart LR
@@ -184,7 +241,7 @@ flowchart LR
 
 ---
 
-## 9. Privacy and data
+## 11. Privacy and data
 
 | | |
 |---|---|
@@ -198,7 +255,22 @@ flowchart LR
 
 ---
 
-## 10. Scale and cost
+## 12. Accessibility and inclusion
+
+| Area | What we did | How it was checked |
+|---|---|---|
+| Low literacy | Every step works by voice or keypad; nothing has to be read | e2e voice and keypad suites |
+| Blind users | The whole journey is spoken; every answer is read back | `tests/e2e/voice_flow.py` |
+| Deaf or speech-impaired users | SMS-only commands and the keypad; CSC assisted mode | `tests/e2e/inbound_flow.py`, in-app SMS command tests |
+| Language | Hindi and Odia, switchable mid-call; Devanagari and Odia digits (१, ୧) understood in spoken answers | `tests/parser-property.mjs` |
+| Contrast | All text meets WCAG AA (4.5:1) in both light and dark themes | automated contrast audit, 5 Dec 2026 |
+| Text size | Every control and information label is at least 12 px; only decorative phone labels (keypad letters, status bar) are smaller | automated text-size audit |
+| Screen sizes | No horizontal scrolling at 360, 390, 768, 1024 and 1440 px | automated viewport audit |
+| Assisted mode | Saathi and CSC operators can complete the report with the farmer | e2e and in-app suites |
+
+---
+
+## 13. Scale and cost
 
 *Assumptions, not measured costs.*
 
@@ -216,25 +288,42 @@ flowchart LR
 
 ---
 
-## 11. Testing and quality
+## 14. Testing and quality
 
-| Command | What it checks |
+### Test suites
+
+| Suite | What it covers | Size |
+|---|---|---|
+| Parser unit tests | Spoken-answer parsing: number words, yes/no, labels, dates, Hindi and Odia | 106 tests |
+| In-app suite | Rules engine, consent ledger, withdrawal and erasure, Guardian ladder, case store, SMS commands, PM-KISAN path, scale arithmetic (also runs in *For judges → Testing*) | 162 tests |
+| Guardrails | The safety guarantees above, run on the real domain code | 15 checks |
+| Parser properties | 12,000 generated answers (fixed seed) × 8 properties: never a key outside the menu, two numbers refused, case and punctuation do not matter, native digits understood | 84,002 checks |
+| Adversarial reject set | 432 trials of number words that are not answers ("ek minute ruko", "mere do khet hain"), plus 12 mixed yes/no + number cases | 0 false accepts |
+| Targeted parser tests | Best-alternative selection, label tie-breaks, the "#" continue rule, fuzzy words, interim early-accept, date phrases | 18 tests |
+| Browser (e2e) | Eight suites in headless Chromium with a mocked microphone and speech engine: voice, inbound calls, ease of use, PM-KISAN, privacy, confidence routing, pest alerts, and **static hosting** (serves the folder like GitHub Pages: root URL, full journey, officer dashboard, no failed requests) | 95 checks |
+| Docs-vs-code consistency | Fails the build if a doc quotes a stale test count or a known-false phrase | every run |
+
+### Other measurements (5 Dec 2026, mocked speech, headless Chromium)
+
+| Measure | Result |
 |---|---|
-| `npm test` | Docs-vs-code consistency, parser unit tests, the in-app suite (also in *For judges → Testing*), deck guardrails, property-based and adversarial parser tests, targeted parser tests |
-| `node tests/guardrails.mjs` | Never states coverage; the clock starts at the event, not the alert; closed cases are locked; overdue steps fire at once; withdrawal audit honesty |
-| `node tests/parser-property.mjs` | 12,000 generated answers (fixed seed) × 8 properties: never a key outside the menu, two numbers refused, Devanagari and Odia digits understood |
-| `node tests/parser-adversarial.mjs` | 432 trials of number words that are not answers ("ek minute ruko"), plus mixed yes/no + number cases: all must be refused |
-| `python3 tests/e2e/run_all.py` | Eight browser suites in headless Chromium with a mocked microphone and speech engine, including `static_host`, which serves the folder like GitHub Pages (root URL, full journey, officer dashboard, no failed requests); each suite also asserts zero page and console errors |
+| Key press to next prompt on screen | p50 under 25 ms |
+| Key press during speech | speech stops in every run (barge-in) |
+| Microphone open while the system is speaking | never (no echo risk) |
+| Two recognisers running at once | never |
+| Mutation testing on the parser | 87.5% of mutants caught (70 of 80); the survivors are listed in the QA audit |
+| Static security scan | no secrets, no `eval`, no raw HTML injection, no debug code; reproducible, byte-identical build |
+| Console errors | zero, on every browser suite, including the static-hosting suite that serves the app the way GitHub Pages does |
 
-Other measured checks (5 Dec 2026, mocked speech, headless Chromium): key press to next prompt p50 under 25 ms; a key press during speech stops it in every run; the microphone never opens while the system is speaking; WCAG AA text contrast in light and dark themes. Full audit: [`docs/QA_AUDIT_2026-12-05.md`](docs/QA_AUDIT_2026-12-05.md).
+An independent-style QA audit found and fixed several issues before release (for example a coverage-sounding line, consent being accepted from "nahi ek", and native digits not being understood); each fix has a regression test. Full report: [`docs/QA_AUDIT_2026-12-05.md`](docs/QA_AUDIT_2026-12-05.md).
 
-**Recogniser accuracy on real phone audio is not measured yet.** Parser results are on written transcripts.
+**Recogniser accuracy on real phone audio is not measured yet.** Parser results are on written transcripts; the measurement plan is in [`docs/MEASUREMENT_PROTOCOL.md`](docs/MEASUREMENT_PROTOCOL.md).
 
 Last full run: parser 106/106 · in-app 162/162 · e2e voice_flow 19 · inbound_flow 25 · ease_of_use 6 · pmkisan_flow 9 · privacy_flow 13 · confidence_flow 10 · pest_flow 8 · static_host 5 (each e2e suite also asserts zero page and console errors; 6 Dec 2026)
 
 ---
 
-## 12. Project structure
+## 15. Project structure
 
 ```
 HAQSETU/
@@ -255,7 +344,7 @@ HAQSETU/
 
 ---
 
-## 13. Round 1 ground rules
+## 16. Round 1 ground rules
 
 | Rule | How we meet it |
 |---|---|
@@ -265,7 +354,7 @@ HAQSETU/
 
 ---
 
-## 14. Limitations and next steps
+## 17. Limitations and next steps
 
 **Prototype limits (by design):** telephony, SMS and government data connectors are simulated; reminders run while the dashboard is open (a server scheduler in the pilot); data lives in browser storage; officer sign-in is a demo; Odia lines are drafts awaiting native-speaker review.
 
@@ -278,7 +367,7 @@ Full list: [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
-## 15. Documentation
+## 18. Documentation
 
 | Document | Contents |
 |---|---|
@@ -300,7 +389,7 @@ Full list: [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
-## 16. Team
+## 19. Team
 
 **Team Runtime Raita**, Graphic Era Deemed to be University
 
