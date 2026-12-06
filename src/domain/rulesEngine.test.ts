@@ -33,7 +33,7 @@ import { statusReadout, readoutText } from './statusReadout';
 import { clipKey } from '../input/voicePack';
 import { PROMPT_CATALOG } from '../input/promptCatalog';
 import { SPOKEN, spokenFor, speakNumbersHi } from '../input/spokenScript';
-import { bookVisit, listBookings, saveSession, loadSession, clearSession, resumePoint, REGISTERED_PHONES, RAMESH, SUNITA, resolveCaller, mockPolicyStatus } from './helpdesk';
+import { bookVisit, listBookings, saveSession, loadSession, clearSession, resumePoint, RAMESH, SUNITA, resolveCaller, mockPolicyStatus } from './helpdesk';
 import { withdrawAndErase, withdrawalAuditText } from './withdrawal';
 import { listContacts } from './outreach';
 import { policySignal } from './caseStore';
@@ -108,7 +108,8 @@ export async function runDeckFeatureTests(): Promise<TestResult[]> {
     r.push(expectEqual('Intent: Devanagari sentence is read', parseIntentKeywords('कल खेत में ओले गिरे').peril, 'hail'));
     r.push(expectEqual('Intent: negated sentence goes to a person', parseIntentKeywords('ole nahi gire').peril, 'not_sure'));
     // consent withdrawal really erases
-    await queueFarmerSms({ kind: 'CASE_OPENED_NOT_FILED', caseId: 'TEST', farmerMaskedPhone: '****9999' });
+    // Erasure matches the farmer's ID (or his own case IDs), never the masked number, which other people share (review defect R6).
+    await queueFarmerSms({ kind: 'CASE_OPENED_NOT_FILED', caseId: 'TEST', farmerMaskedPhone: '****9999', farmerId: 'TEST-ERASE' });
     await saveCallNote({ farmerId: 'TEST-ERASE', maskedPhone: '****9999', kind: 'FREE_TEXT', text: 'test note' });
     const rep = await eraseNonRequiredData('TEST-ERASE', '****9999');
     const smsLeft = (await listFarmerSms('****9999')).items.length;
@@ -481,7 +482,8 @@ export async function runHelpdeskTests(): Promise<TestResult[]> {
     const b = await bookVisit({ maskedPhone: '****0000', kind: 'csc_visit', slot: 'tomorrow_morning' });
     const list = await listBookings();
     r.push(expectTrue('CSC booking: records verified from source systems; only Aadhaar to be seen in person', list.items.some((x) => x.id === b.id && !x.checklist.aadhaar && x.records.land === 'verified' && x.records.policy === 'verified' && x.records.bank === 'verified'), b.slotLabel));
-    r.push(expectTrue('Identity: the demo farmer is registered, an unknown number is not', REGISTERED_PHONES.has(RAMESH.maskedPhone) && !REGISTERED_PHONES.has('****9090'), 'registered set'));
+    // Identity is matched on the FULL number (review defect R4): a look-alike number with the same last 4 digits is unknown.
+    r.push(expectTrue('Identity: the demo farmer is registered, an unknown number is not', resolveCaller(RAMESH.phone)?.farmerId === RAMESH.farmerId && resolveCaller('9000009090') === null && resolveCaller('9999993210') === null, 'registered set'));
     for (const kind of ['CALL_SUMMARY', 'FAMILY_COPY', 'VISIT_BOOKED', 'HUMAN_CALLBACK'] as const) {
         const t = buildStatusSms({ kind, caseId: 'HQ-1001', detail: kind === 'FAMILY_COPY' ? 'Ramesh' : 'kal subah' });
         r.push(expectTrue(`SMS ${kind}: never carries amounts, bank or scheme status`, smsIsSafe(t.textHi) && smsIsSafe(t.textOr) && smsIsSafe(t.textEn) && !/₹|rupay|lakh|account/i.test(t.textHi), t.textHi));
@@ -533,7 +535,7 @@ export async function runPrivacyFixTests(): Promise<TestResult[]> {
     const pk = await withdrawAndErase(fid3, phone3, 'hi', 'pmkisan_call');
     r.push(expectTrue('P0-3 PM-KISAN withdrawal uses the same path and erases his SMS', pk.erasure.smsErased >= 1 && (await listFarmerSms(phone3)).items.length === 0 && pk.scopesWithdrawn.join(',') === 'A,B,C,D', withdrawalAuditText(pk)));
     // P0-4: caller ID from the registry, no literals
-    const rc = resolveCaller(RAMESH.maskedPhone);
+    const rc = resolveCaller(RAMESH.phone);
     r.push(expectTrue('P0-4 resolveCaller: registered number -> its farmer, policy, plots and trust code; unknown number -> null', !!rc && rc.farmerId === RAMESH.farmerId && rc.policyRef === RAMESH.policyRef && rc.plots.length === 2 && rc.trustCode === RAMESH.trustCode && resolveCaller('****9090') === null));
     const consentLine = spokenFor(`HAQSETU se call. Pehchaan ke liye aapka HAQSETU code hai ${SUNITA.trustCode}. Hum kabhi OTP, PIN ya bank details nahi maangte. Shak ho to call kaatiye aur khud 1800-000-4247 par call kijiye; wahi case milega. Record dekhein? Haan 1, Nahi 2. Kabhi bhi 0 dabakar anumati wapas le sakte hain.`, 'hi', false);
     r.push(expectTrue('P0-4 trust code is templated per caller in the Hindi script (Sunita 62 -> "छह दो"), with the call-back-to-verify line', !!consentLine && consentLine.text.includes('कोड है: छह दो') && consentLine.text.includes('वही केस मिलेगा'), consentLine?.text.slice(0, 90)));

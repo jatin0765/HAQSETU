@@ -9,7 +9,7 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 |---|---|
 | **Live demo** | [jatin0765.github.io/HAQSETU](https://jatin0765.github.io/HAQSETU/) |
 | **Demo video (3 min)** | *coming soon* |
-| **Version** | 1.0.0 · all data is synthetic · no API keys needed |
+| **Version** | 1.0.1 · all data is synthetic · no API keys needed for the core journey |
 
 ### At a glance
 - **Who:** smallholder farmers on keypad phones, in Hindi and Odia, with a CSC or Saathi assisted mode.
@@ -82,11 +82,12 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 - **Consent by key, scope by scope:** lookup, sharing with the officer and insurer, Saathi view and a family SMS copy; 0 then 1 withdraws at any time.
 - **Status any time:** key 2 reads the case's last steps; key 9 reaches a person; key 4 books a CSC visit.
 - **Resume after a dropped call:** the next call picks up where he stopped, without asking the same questions again.
-- **SMS-only path** for farmers who cannot talk on the phone: `HAQ OLE KAL` opens a case, `STATUS` reads it, `STOP` withdraws consent, `HELP` lists the commands.
+- **SMS-only path** for farmers who cannot talk on the phone: `HAQ OLE KAL` opens a case, `HAAN` allows reminders, `STATUS` reads it, `STOP` withdraws consent, `HELP` lists the commands.
 - **Stuck PM-KISAN payment (menu 3):** the last 4 digits of his scheme reference give the status (eKYC, land or bank seeding, name mismatch) and the next step, plus a case and an SMS.
 
 ### For the officer
 - **Live queue sorted by hours left**, with uncertain cases near the top and completed cases last; masked farmer IDs.
+- **Sharing consent enforced:** a case appears with details only when the farmer agreed to share it (scope B); otherwise the desk shows only that a case is hidden.
 - **Clear case states:** AT RISK, UNCERTAIN, PHOTO DUE, COMPLETE. A 14447 ticket alone is not "complete" while a required photo is due.
 - **Actions:** record the 14447 ticket and photo, mark reviewed, escalate, send a CSC visit, merge near-duplicates, close with a written outcome. A closed case is locked.
 - **Per-answer evidence:** each answer shows whether it came from the keypad or voice, and the speech confidence.
@@ -199,7 +200,9 @@ These rules are enforced in code and checked by automated tests on every `npm te
 | A closed case cannot be changed | Every officer action on a closed case is refused | `tests/guardrails.mjs` (G7) |
 | Withdrawal is honest | The audit log records exactly what was withdrawn, erased and kept, including any step that failed | `tests/guardrails.mjs` (G5) |
 | Consent fails closed | If the consent record cannot be read or saved, there is no lookup, no SMS and no call | in-app suite, `tests/e2e/privacy_flow.py` |
-| An ambiguous answer is never recorded | "ek minute ruko" (wait a minute), "nahi ek" (no + one) and similar are refused and asked again | `tests/parser-adversarial.mjs` |
+| An ambiguous answer is never recorded | "ek minute ruko" (wait a minute), "nahi ek" (no + one), "main ek kisan hoon" (a sentence, not consent) and "pata nahi" (not "No") are refused and asked again | `tests/parser-adversarial.mjs`, `tests/review-fixes.mjs` |
+| The officer sees a case only with sharing consent | Without scope B the desk hides peril, date, policy and survey details | `tests/review-fixes.mjs` |
+| Identity uses the full number | A different number with the same last 4 digits is a stranger: it never uses anyone's policy and erasure never touches its data | `tests/review-fixes.mjs` |
 | An unregistered number hears no status | Status needs the registered number (PM-KISAN: the reference's last 4 digits) | `tests/e2e/privacy_flow.py` |
 | No model decides anything | Coverage, deadlines, escalation and PM-KISAN diagnosis are plain, versioned rules | rules-engine tests in the in-app suite |
 
@@ -300,7 +303,8 @@ flowchart LR
 | Parser properties | 12,000 generated answers (fixed seed) × 8 properties: never a key outside the menu, two numbers refused, case and punctuation do not matter, native digits understood | 84,002 checks |
 | Adversarial reject set | 432 trials of number words that are not answers ("ek minute ruko", "mere do khet hain"), plus 12 mixed yes/no + number cases | 0 false accepts |
 | Targeted parser tests | Best-alternative selection, label tie-breaks, the "#" continue rule, fuzzy words, interim early-accept, date phrases | 18 tests |
-| Browser (e2e) | Eight suites in headless Chromium with a mocked microphone and speech engine: voice, inbound calls, ease of use, PM-KISAN, privacy, confidence routing, pest alerts, and **static hosting** (serves the folder like GitHub Pages: root URL, full journey, officer dashboard, no failed requests) | 95 checks |
+| External-review fixes | Consent from sentences, "pata nahi", full-number identity, cross-farmer erasure, SMS consent (`HAAN`), sharing consent on the officer desk, reload-safe suppression, IST day anchor, pest label | 36 tests |
+| Browser (e2e) | Eight suites in headless Chromium with a mocked microphone and speech engine: voice, inbound calls, ease of use, PM-KISAN, privacy, confidence routing, pest alerts, and **static hosting** (serves the folder like GitHub Pages: root URL, full journey, officer dashboard, no failed requests) | 95 checks; a suite that crashes counts as a failure |
 | Docs-vs-code consistency | Fails the build if a doc quotes a stale test count or a known-false phrase | every run |
 
 ### Other measurements (5 Dec 2026, mocked speech, headless Chromium)
@@ -315,7 +319,7 @@ flowchart LR
 | Static security scan | no secrets, no `eval`, no raw HTML injection, no debug code; reproducible, byte-identical build |
 | Console errors | zero, on every browser suite, including the static-hosting suite that serves the app the way GitHub Pages does |
 
-An independent-style QA audit found and fixed several issues before release (for example a coverage-sounding line, consent being accepted from "nahi ek", and native digits not being understood); each fix has a regression test. Full report: [`docs/QA_AUDIT_2026-12-05.md`](docs/QA_AUDIT_2026-12-05.md).
+Two reviews found and fixed issues before release: an internal QA audit (a coverage-sounding line, consent accepted from "nahi ek", native digits) and an external panel review (consent accepted from a sentence, "pata nahi" read as "No", identity on the last 4 digits, sharing consent not enforced on the officer desk). Each fix has a regression test. Full report: [`docs/QA_AUDIT_2026-12-05.md`](docs/QA_AUDIT_2026-12-05.md).
 
 **Recogniser accuracy on real phone audio is not measured yet.** Parser results are on written transcripts; the measurement plan is in [`docs/MEASUREMENT_PROTOCOL.md`](docs/MEASUREMENT_PROTOCOL.md).
 

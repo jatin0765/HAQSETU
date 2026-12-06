@@ -38,3 +38,24 @@ No server-side access control, encryption at rest, real authentication, retentio
 **Who may see it:** the assigned block officer and the backup officer. Every view of a case is written to the audit log.
 
 **How long:** the retention period is to be fixed with the agriculture department and legal counsel before any pilot. This prototype does not set or claim one.
+
+## Identity, sharing consent and speech services
+
+- **Identity uses the full phone number.** A caller or SMS sender is matched to a registered farmer only on the
+  full number. A different number that shares the last 4 digits is treated as a stranger: its reports are marked
+  unverified and never use anyone's policy. Screens and logs still show only the masked form (`****3210`).
+- **Erasure is per farmer.** Withdrawal erases rows that carry the farmer's ID or belong to his own cases. It never
+  matches on the masked number, so another person's data is never touched.
+- **Sharing consent (scope B) is enforced on the officer desk.** Without it, the officer queue shows only that a case
+  exists ("hidden: no sharing consent") and no peril, date, policy or survey details. The farmer is told the
+  dossier will not be shared, and he can file himself via 14447.
+- **SMS-only consent.** A farmer who reports by SMS is asked to reply HAAN to allow reminders. Without that, fail-closed
+  consent means no reminder is sent.
+- **Ambiguous answers are never consent.** On a Yes/No question only a short, clear answer counts ("haan", "ek", "1");
+  a sentence such as "main ek kisan hoon" is refused and the question is asked again.
+- **Browser speech service.** In this prototype, spoken answers are recognised by the browser's built-in speech
+  service, which may send audio to the browser vendor's servers (for example, Google in Chrome or Microsoft in
+  Edge). Use the keypad if that is not acceptable. The pilot replaces this with a speech model the department
+  hosts (IndicConformer) or Bhashini, under the department's terms.
+- **Suppression after a failed withdrawal** is kept in session storage too, so a page reload in the same tab stays
+  fail-closed; a server-side ledger removes the remaining limit in the pilot.

@@ -37,7 +37,10 @@ export async function ensureSeedCases(): Promise<{ seeded: boolean; failed: bool
     for (const c of SEED_CASES()) {
         await saveCase(c);
         // Synthetic opt-in taken at a CSC camp: written to the ledger so every contact decision goes through it.
-        try { await recordConsent(c.farmerId, 'A', 'granted', c.language ?? 'hi', 'opt-in at CSC camp (synthetic seed)'); } catch { /* fail-closed: no consent row = no contact */ }
+        try {
+            await recordConsent(c.farmerId, 'A', 'granted', c.language ?? 'hi', 'opt-in at CSC camp (synthetic seed)');
+            await recordConsent(c.farmerId, 'B', 'granted', c.language ?? 'hi', 'sharing with officer and insurer, given at the CSC camp (synthetic seed)');
+        } catch { /* fail-closed: no consent row = no contact and no officer view */ }
     }
     return { seeded: true, failed: false };
 }

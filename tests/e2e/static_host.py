@@ -40,6 +40,8 @@ async def main():
         await pick(r'^2\s*Hail'); await pick(r'^2\s*Yesterday'); await pick(r'^1\s*Plot 1'); await pick('Open case now')
         screen = await pg.inner_text('.hq-phone')
         print(('PASS ' if re.search(r'NAHI|NOT filed|darj', screen, re.I) else 'FAIL ') + 'case opens with the insurance report NOT filed')
+        # the farmer agrees to share the dossier (scope B), so the officer may see the case
+        await pick('Next: sharing'); await pick(r'^1')
 
         # officer dashboard (its weather column is where a backend would be asked)
         await pg.get_by_role('button', name='CSC & Officer').click(); await pg.wait_for_timeout(400)

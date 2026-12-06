@@ -8,6 +8,8 @@ export interface ParseResult {
     via: 'digit' | 'word' | 'semantic' | 'label' | 'none';
     heard: string;
     command?: 'repeat' | 'slower' | 'language';
+    /** A number was found inside a longer sentence: the call must confirm it before acting. */
+    sentence?: boolean;
 }
 
 const NUM_WORDS: Record<string, string> = {
@@ -35,7 +37,7 @@ const NUM_WORDS: Record<string, string> = {
 
 const YES = new Set(['haan', 'han', 'haa', 'ha', 'ji', 'jee', 'yes', 'yeah', 'yep', 'theek', 'sahi', 'hau', 'हाँ', 'हां', 'हा', 'जी', 'ठीक', 'सही', 'ହଁ', 'ହଉ']);
 const NO = new Set(['nahi', 'nahin', 'nai', 'na', 'no', 'nope', 'नहीं', 'नही', 'ना', 'ନାହିଁ', 'ନା']);
-const NOT_SURE_PHRASES = ['pata nahi', 'pata nahin', 'pata na', 'maloom nahi', 'malum nahi', 'not sure', 'dont know', 'do not know', 'jaanta nahi', 'पता नहीं', 'पता नही', 'ଜଣା ନାହିଁ', 'jana nahin', 'jani nahin'];
+const NOT_SURE_PHRASES = ['pata nahi', 'pata nahin', 'pata na', 'nahi pata', 'nahin pata', 'nai pata', 'nahi maloom', 'nahi malum', 'maloom nahin', 'malum nahin', 'नहीं पता', 'मालूम नहीं', 'maloom nahi', 'malum nahi', 'not sure', 'dont know', 'do not know', 'jaanta nahi', 'पता नहीं', 'पता नही', 'ଜଣା ନାହିଁ', 'jana nahin', 'jani nahin'];
 // '#' = continue (screens whose only action is "go on"), '*' = change the previous answer.
 const NEXT_WORDS = ['aage', 'agla', 'next', 'continue', 'chalo', 'hash', 'aage badho', 'आगे', 'अगला', 'चलो', 'हैश', 'ଆଗକୁ'];
 const BACK_WORDS = ['galat', 'peeche', 'piche', 'pichhla', 'badlo', 'badlein', 'back', 'wrong', 'star', 'गलत', 'ग़लत', 'पीछे', 'बदलो', 'बदलें', 'स्टार', 'ଭୁଲ'];
@@ -66,6 +68,10 @@ const LABEL_SYNONYMS: Record<string, string[]> = {
 };
 
 const STOP = new Set(['the', 'a', 'an', 'of', 'in', 'on', 'to', 'for', 'and', 'or', 'not', 'sure', 'key', 'press', 'ends', 'call', 'within', 'last', 'ago', 'not', 'detail', 'status', 'only']);
+
+// Words that carry no answer on their own ("haan ji", "bhai ek", "theek hai"). Anything else that is not a number,
+// a yes/no word, a command or a word of the menu's labels counts as an unknown word.
+const FILLER_WORDS = new Set(['ji', 'jee', 'bhai', 'bhaiya', 'bhaisahab', 'sir', 'madam', 'acha', 'achha', 'accha', 'theek', 'thik', 'hai', 'ha', 'haa', 'to', 'toh', 'bas', 'please', 'plz', 'ok', 'okay', 'umm', 'hmm', 'arre', 'are', 'number', 'option', 'dabao', 'dabaiye', 'press', 'key', 'wala', 'wali', 'bilkul', 'जी', 'भाई', 'है', 'ठीक', 'बस']);
 
 const UNIT_WORDS = new Set(['minute', 'minat', 'minit', 'second', 'sekand', 'ghanta', 'ghante', 'baat', 'baar', 'sau', 'hazaar', 'hazar', 'lakh', 'rupaye', 'rupaiya', 'rupay', 'khet', 'acre', 'ekad', 'ekar', 'bigha', 'kilo', 'quintal', 'bori', 'log', 'beta', 'bete', 'saal', 'mahina', 'mahine', 'hafta', 'hafte', 'मिनट', 'घंटे', 'बात', 'बार', 'सौ', 'हज़ार', 'हजार', 'रुपये', 'खेत', 'एकड़', 'बीघा', 'साल']);
 
@@ -144,11 +150,22 @@ export function parseSpoken(raw: string, options: KeyOption[]): ParseResult {
         if (yesOnly && !options.some((o) => YES_LABEL.test(o.label.trim()))) return { key: '#', confidence: 0.88, via: 'semantic', heard };
     }
 
-    // 1) "not sure" phrases
+    // 1) "not sure" phrases. On a menu without a "not sure" option, "pata nahi" is never read as "No":
+    // the call asks again (and 9 always reaches a person).
     if (NOT_SURE_PHRASES.some((p) => text.includes(p))) {
         const ns = options.filter((o) => NOT_SURE_LABEL.test(o.label));
         if (ns.length === 1) return { key: ns[0].key, confidence: 0.85, via: 'semantic', heard };
+        return none;
     }
+
+    // Words that are not an answer: anything other than numbers, yes/no, fillers, commands and the menu's own label words.
+    const labelWords = options.flatMap((o) => optionLabelWords(o.label));
+    const isKnown = (t: string) => /^[0-9]$/.test(t) || NUM_WORDS[t] !== undefined || YES.has(t) || NO.has(t) || FILLER_WORDS.has(t)
+        || HUMAN_WORDS.includes(t) || BACK_WORDS.includes(t) || labelWords.some((w) => matchesLabelWord(t, w));
+    const unknownWords = tokens.filter((t) => !isKnown(t)).length;
+    // On a Yes/No menu (consent, sharing) only a short, clear answer counts: "main ek kisan hoon" is not consent.
+    const yesNoMenu = options.some((o) => YES_LABEL.test(o.label.trim())) && options.some((o) => NO_LABEL.test(o.label.trim()));
+    if (yesNoMenu && unknownWords >= 2) return none;
 
     // "do din pehle" / "two days ago" is a date phrase, not the number 2.
     let tokens2 = tokens;
@@ -182,6 +199,8 @@ export function parseSpoken(raw: string, options: KeyOption[]): ParseResult {
     }
     if (distinct.length === 1 && valid.has(distinct[0])) {
         const viaDigit = tokens2.some((t) => /^[0-9]$/.test(t));
+        // A number inside a longer sentence ("main ek kisan hoon") is only a guess: the call confirms it first.
+        if (unknownWords >= 2) return { key: distinct[0], confidence: 0.7, via: viaDigit ? 'digit' : 'word', heard, sentence: true };
         return { key: distinct[0], confidence: viaDigit ? 0.98 : 0.92, via: viaDigit ? 'digit' : 'word', heard };
     }
     if (distinct.length > 1) {

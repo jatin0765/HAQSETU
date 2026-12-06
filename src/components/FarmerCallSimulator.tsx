@@ -22,7 +22,7 @@ import PhoneShell from './PhoneShell';
 import FarmerSmsInbox, { useFarmerSms } from './FarmerSmsInbox';
 import StatusTag, { Maturity } from './StatusTag';
 import { submitEventReport, appendCaseTimeline, getCase, listAllCases } from '../domain/caseStore';
-import { Peril, HarvestStatus, CoverageCheckResult } from '../domain/types';
+import { Peril, HarvestStatus, CoverageCheckResult, maskPhone, phoneKey, istStartOfDayIso } from '../domain/types';
 import { evaluateCoverage } from '../domain/rulesEngine';
 import { keywordReading, modelReading, compareReadings, type Reading, type Comparison } from '../domain/twoReader';
 import { officerAction } from '../domain/caseStore';
@@ -244,9 +244,11 @@ export default function FarmerCallSimulator() {
     const [callerProfileId, setCallerProfileId] = useState<string>(RAMESH.farmerId);
     const profile = FARMER_REGISTRY.find((f) => f.farmerId === callerProfileId) ?? RAMESH;
     const voiceHint = '🔊 speaker';
-    const callerMasked = unregistered ? '****9090' : profile.maskedPhone; // unregistered = a number HAQSETU has no record of
-    const caller = resolveCaller(callerMasked); // null for an unregistered number
-    const farmerId = caller?.farmerId ?? `UNVERIFIED-${callerMasked.slice(-4)}`;
+    // Identity is matched on the FULL number; the screen only ever shows the masked form.
+    const callerPhone = unregistered ? '9000009090' : profile.phone; // unregistered = a number HAQSETU has no record of
+    const callerMasked = maskPhone(callerPhone);
+    const caller = resolveCaller(callerPhone); // null for an unregistered number
+    const farmerId = caller?.farmerId ?? `UNVERIFIED-${phoneKey(callerPhone)}`;
     const phoneUnread = useFarmerSms(profile.maskedPhone).unreadCount;
     const [statusLine, setStatusLine] = useState('');
     const [language, setLanguage] = useState<'Hindi' | 'Odia' | null>(null);
@@ -495,7 +497,7 @@ export default function FarmerCallSimulator() {
     }
     async function missOrDeclineCall(kind: 'declined' | 'missed') {
         stopRinging();
-        await recordContact({ maskedPhone: callerMasked, kind: 'CALL', outcome: 'NO_ANSWER', reason: kind === 'declined' ? 'Farmer declined the call' : 'Not answered within 30 s' });
+        await recordContact({ maskedPhone: callerMasked, farmerId, kind: 'CALL', outcome: 'NO_ANSWER', reason: kind === 'declined' ? 'Farmer declined the call' : 'Not answered within 30 s' });
         await queueFarmerSms({ kind: 'DISTRUST_FOLLOWUP', caseId: 'your report', farmerMaskedPhone: callerMasked, language: langCode, simulateFailure: smsFails });
         logAudit('system', kind === 'declined' ? 'CALL_DECLINED' : 'CALL_MISSED', 'DISTRUST_NOT_REACHED', `Call ${kind}: registered-sender SMS sent; farmer shows as "not reached"; a retry follows in the next wave`);
         bumpCases();
@@ -683,7 +685,7 @@ export default function FarmerCallSimulator() {
     async function bookHuman(slot: 'soon' | 'evening' | 'tomorrow') {
         const label = slot === 'soon' ? 'agle aadhe ghante mein' : slot === 'evening' ? 'aaj shaam' : 'kal subah';
         const en = slot === 'soon' ? 'within 30 minutes' : slot === 'evening' ? 'this evening' : 'tomorrow morning';
-        await bookCallback({ maskedPhone: callerMasked, reason: 'FARMER_ASKED', caseId: caseId || undefined, note: 'Farmer asked to talk to a person', preferredSlot: en });
+        await bookCallback({ maskedPhone: callerMasked, farmerId, reason: 'FARMER_ASKED', caseId: caseId || undefined, note: 'Farmer asked to talk to a person', preferredSlot: en });
         await queueFarmerSms({ kind: 'HUMAN_CALLBACK', caseId: caseId || 'your report', detail: label, farmerMaskedPhone: callerMasked, language: langCode, simulateFailure: smsFails });
         logAudit('farmer (call)', 'HUMAN_CALLBACK_BOOKED', 'HELPDESK', `Farmer asked for a person; callback booked for ${en}`);
         setBookedLine(label);
@@ -734,7 +736,7 @@ export default function FarmerCallSimulator() {
     // Failure drill 1: speech not understood twice -> keypad -> still no input -> human callback, low-confidence flag.
     async function hangUpDistrust() {
         const masked = callerMasked;
-        await recordContact({ maskedPhone: masked, kind: 'CALL', outcome: 'HUNG_UP', caseId: caseId || undefined, reason: 'Farmer hung up mid-call (did not trust it)' });
+        await recordContact({ maskedPhone: masked, farmerId, kind: 'CALL', outcome: 'HUNG_UP', caseId: caseId || undefined, reason: 'Farmer hung up mid-call (did not trust it)' });
         await queueFarmerSms({ kind: 'DISTRUST_FOLLOWUP', caseId: caseId || 'your report', farmerMaskedPhone: masked, language: langCode, simulateFailure: smsFails });
         if (caseId) await officerAction(caseId, 'CSC_VISIT', 'system', undefined, { smsFails });
         logAudit('system', 'FARMER_HUNG_UP', 'DISTRUST_NOT_REACHED', 'Farmer hung up; registered-sender SMS sent, CSC visit requested, shown as not reached');
@@ -743,7 +745,7 @@ export default function FarmerCallSimulator() {
     }
 
     async function noKeyPressed() {
-        const cb = await bookCallback({ maskedPhone: callerMasked, reason: noisyAudio ? 'LOW_CONFIDENCE_SPEECH' : 'KEYPAD_FALLBACK_FAILED', note: 'No keypad input after fallback' });
+        const cb = await bookCallback({ maskedPhone: callerMasked, farmerId, reason: noisyAudio ? 'LOW_CONFIDENCE_SPEECH' : 'KEYPAD_FALLBACK_FAILED', note: 'No keypad input after fallback' });
         await queueFarmerSms({ kind: 'CALLBACK_BOOKED', caseId: 'your report', farmerMaskedPhone: callerMasked, language: langCode, simulateFailure: smsFails });
         logAudit('system', 'CALLBACK_BOOKED', 'KEYPAD_FALLBACK_FAILED', `Speech not understood twice and keypad got no input -> human callback ${cb.id} booked with a low-confidence flag; never guessed what the farmer meant`);
         setStep('callback_booked');
@@ -774,7 +776,7 @@ export default function FarmerCallSimulator() {
         if (callDropped && !hasDropped) {
             setHasDropped(true);
             setStep('call_dropped');
-            bookCallback({ maskedPhone: callerMasked, reason: 'CALL_DROPPED', note: 'Line dropped after Q2; timers are derived from the stated event time, so nothing restarts' });
+            bookCallback({ maskedPhone: callerMasked, farmerId, reason: 'CALL_DROPPED', note: 'Line dropped after Q2; timers are derived from the stated event time, so nothing restarts' });
             logAudit('system', 'CALL_DROPPED', 'LOW_BANDWIDTH_DROP', 'Session saved mid-journey after Q2; automatic callback booked, timers not restarted');
         } else {
             setStep(needsHarvestQuestion(c) ? 'event_harvest' : 'event_plot');
@@ -879,14 +881,13 @@ export default function FarmerCallSimulator() {
     // stored event anchor is the START of that day — the worst case for the 72h window — instead
     // of a made-up "exactly 24h ago". "Earlier / not sure" has no trustworthy anchor at all: the
     // case is stored as uncertain and the UI says "report immediately" instead of a countdown.
+    // Anchored at 00:00 IST, whatever time zone the browser is in.
     function whenToIso(w: string | null): string {
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
-        const day = 24 * 3600 * 1000;
-        if (w === 'Today') return startOfToday.toISOString();
-        if (w === 'Yesterday') return new Date(startOfToday.getTime() - day).toISOString();
-        if (w === '2 days ago') return new Date(startOfToday.getTime() - 2 * day).toISOString();
-        return new Date(startOfToday.getTime() - 3 * day).toISOString(); // placeholder anchor only; flagged uncertain
+        const now = Date.now();
+        if (w === 'Today') return istStartOfDayIso(now, 0);
+        if (w === 'Yesterday') return istStartOfDayIso(now, 1);
+        if (w === '2 days ago') return istStartOfDayIso(now, 2);
+        return istStartOfDayIso(now, 3); // placeholder anchor only; flagged uncertain
     }
 
     const whenUncertain = when === 'Earlier / not sure';
@@ -916,7 +917,6 @@ export default function FarmerCallSimulator() {
         setSubmitting(true);
         try {
             const consents = await getConsents(farmerId);
-        if (consents.failed) { logAudit('system', 'CONSENT_UNREADABLE', 'PILLAR1_FAIL_CLOSED', 'Consent ledger could not be read: sharing blocked.'); setStep('consent_error'); return; }
             if (consents.failed) { logAudit('system', 'CONSENT_UNREADABLE', 'PILLAR1_FAIL_CLOSED', 'Consent ledger could not be read: lookup blocked.'); setStep('consent_error'); return; }
             if (!hasActiveConsent(consents, 'A')) {
                 // Real enforcement: even if a UI step were skipped or state were stale,
@@ -1125,9 +1125,7 @@ export default function FarmerCallSimulator() {
         // covered_individual
         const peril = causeToPeril(cause);
         const note =
-            peril === 'water_logging'
-                ? 'Paddy inundation is a localised calamity cover again from Kharif 2026 (PIB, 18 Nov 2025) — 72h individual report needed.'
-                : peril === 'wild_animal'
+            peril === 'wild_animal'
                   ? 'Wild-animal attack is an add-on cover that applies only where the State has notified it — the officer confirms the notification.'
                   : 'This peril needs an individual report within 72 hours.';
         return {
@@ -1155,7 +1153,7 @@ export default function FarmerCallSimulator() {
                 </div>
                 <div className="hq-call-scroll">
                 {flowMode === 'pmkisan' ? (
-                    <PmKisanFlow language={language} unregistered={unregistered} maskedPhone={callerMasked} onExit={() => { setFlowMode('pmfby'); setStep('main_menu'); }} />
+                    <PmKisanFlow language={language} unregistered={unregistered} maskedPhone={callerMasked} phone={callerPhone} onExit={() => { setFlowMode('pmfby'); setStep('main_menu'); }} />
                 ) : (
                 <div style={styles.screen}>
                     {step === 'dialing' && (
@@ -1357,6 +1355,11 @@ export default function FarmerCallSimulator() {
                             <p data-hq-speech="1" className="hq-say" style={styles.speech}>
                                 {say('"Anumati wapas le li gayi. HAQSETU ab aapko call ya SMS nahi karega. Aapka case officer ke paas rahega. Madad chahiye to khud 1800-000-4247 par call karein."', '"Anumati phera nia gala. HAQSETU au apananku call kimba SMS karibani. Apananka case officer nka pakhare rahiba. Sahayata darkar hele nije 1800-000-4247 re call karantu."')}
                             </p>
+                            {erasure && erasure.failed > 0 && (
+                                <p data-hq-speech="1" className="hq-say" style={styles.speech}>
+                                    {say('"Kuch record abhi mit nahi paaye. Officer ko bataya gaya hai, woh unhe mitayenge."', '"Kichhi record ebe lībhi parila nahin. Officer nku janagala, se tahaku lībhibe."')}
+                                </p>
+                            )}
                             <p className="hq-gloss" style={styles.gloss}>
                                 Consent withdrawn in the ledger for all four scopes (A lookup, B sharing, C Saathi view, D family SMS): no more farmer SMS or calls, including the Deadline Guardian; the officer keeps the case.
                                 {erasure && erasure.failed > 0 ? ` Erase incomplete (${erasure.failed} failed): some data could not be deleted and the audit log says so.` : ''}
@@ -1770,7 +1773,6 @@ export default function FarmerCallSimulator() {
                                 <button className="hq-opt" style={styles.key} onClick={() => void readStatus()}><b className="hq-k">2</b>{" "}<span className="hq-l">Case ka haal (status)</span></button>
                                 <button className="hq-opt" style={styles.key} onClick={() => openCsc('final_status')}><b className="hq-k">4</b>{" "}<span className="hq-l">Nearest CSC &amp; documents</span></button>
                             </div>
-                            {false && whyCall && <p className="hq-gloss" style={styles.gloss}>{say('"Block mein baarish ki chetavani aayi thi, isliye aapko pehle call kiya. Anumati wapas: 0, phir 1."', '"Block re barsa chetavani thila, tenu apananku aage call kali. Anumati phera: 0, tapare 1."')} (We called because an official alert covered your block. The alert did not start any clock. Press 0, then 1, to withdraw consent.)</p>}
                             <button className="hq-reset" style={styles.resetBtn} onClick={reset}>
                                 ↺ {strings.restart}
                             </button>

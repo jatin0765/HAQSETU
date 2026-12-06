@@ -46,7 +46,7 @@ export function dueSteps(c: CaseRecord, nowMs: number): { key: LadderKey; h: num
 
 export interface GuardianEvent {
     caseId: string;
-    key: LadderKey | 'UNCERTAIN_FLAG' | 'STOPPED' | 'BACKUP_ROUTED' | 'DROUGHT_REVIEW' | 'CONTACT_SUPPRESSED';
+    key: LadderKey | 'UNCERTAIN_FLAG' | 'STOPPED' | 'BACKUP_ROUTED' | 'DROUGHT_REVIEW' | 'PEST_REVIEW' | 'CONTACT_SUPPRESSED';
     detail: string;
     overdue: boolean;
 }
@@ -88,7 +88,7 @@ export async function runGuardianForCase(c: CaseRecord, nowMs: number, opts: Gua
             g.fired[k] = new Date(nowMs).toISOString();
             g.officerFlag = true;
             rec.timeline = [...rec.timeline, tl('system', pest ? 'GUARDIAN_PEST_REVIEW' : 'GUARDIAN_DROUGHT_REVIEW', `${pest ? 'Pest or disease' : 'Drought'}: flagged for human review. No 72 h countdown or promise.`, nowMs)];
-            events.push({ caseId: rec.caseId, key: 'DROUGHT_REVIEW', detail: `${pest ? 'pest/disease' : 'drought'} -> human review`, overdue: false });
+            events.push({ caseId: rec.caseId, key: pest ? 'PEST_REVIEW' : 'DROUGHT_REVIEW', detail: `${pest ? 'pest/disease' : 'drought'} -> human review`, overdue: false });
             changed = true;
         }
         return finish(rec, changed, events);
@@ -145,7 +145,7 @@ export async function runGuardianForCase(c: CaseRecord, nowMs: number, opts: Gua
             }
             rec.timeline = [...rec.timeline, tl('system', 'GUARDIAN_SMS_30H', note, nowMs)];
             // A farmer who reads little also gets the same reminder as a 20-second recorded voice call (simulated).
-            await recordContact({ maskedPhone: rec.farmerMaskedPhone, kind: 'CALL', outcome: opts.farmerUnreachable ? 'NO_ANSWER' : 'REACHED', caseId: rec.caseId, reason: '30 h voice reminder (short recorded message)' });
+            await recordContact({ maskedPhone: rec.farmerMaskedPhone, farmerId: rec.farmerId, kind: 'CALL', outcome: opts.farmerUnreachable ? 'NO_ANSWER' : 'REACHED', caseId: rec.caseId, reason: '30 h voice reminder (short recorded message)' });
             rec.timeline = [...rec.timeline, tl('system', 'GUARDIAN_VOICE_REMINDER_30H', `30 h: short voice reminder call to ${rec.farmerMaskedPhone} (SIMULATED telephony) — same message as the SMS, for a farmer who reads little${opts.farmerUnreachable ? '; not answered' : ''}`, nowMs)];
             events.push({ caseId: rec.caseId, key: 'SMS30', detail: note, overdue });
         } else if (step.key === 'FLAG36') {
@@ -157,7 +157,7 @@ export async function runGuardianForCase(c: CaseRecord, nowMs: number, opts: Gua
             g.contactAttempts += 1;
             const reached = !opts.farmerUnreachable;
             if (!reached) g.notReached = true;
-            await recordContact({ maskedPhone: rec.farmerMaskedPhone, kind: 'CALL', outcome: reached ? 'REACHED' : 'NO_ANSWER', caseId: rec.caseId, reason: '48 h Deadline Guardian call' });
+            await recordContact({ maskedPhone: rec.farmerMaskedPhone, farmerId: rec.farmerId, kind: 'CALL', outcome: reached ? 'REACHED' : 'NO_ANSWER', caseId: rec.caseId, reason: '48 h Deadline Guardian call' });
             const note = reached
                 ? `48 h: call to ${rec.farmerMaskedPhone} placed (SIMULATED telephony) — farmer reached; next step repeated${when}`
                 : `48 h: call to ${rec.farmerMaskedPhone} NOT answered (SIMULATED) — shows as "not reached" on the officer screen; SMS + CSC visit are the fallback${when}`;

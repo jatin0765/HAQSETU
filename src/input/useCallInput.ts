@@ -302,7 +302,7 @@ export function useCallInput() {
         fails.current = 0;
         const opt = options.find((o) => o.key === r.key)!;
         const risky = r.via !== 'digit' && r.confidence < 0.8 && (RISKY.test(opt.label) || r.key === '0');
-        if ((asr != null && asr < SPEECH_CONFIDENCE.high) || risky) {
+        if ((asr != null && asr < SPEECH_CONFIDENCE.high) || risky || r.sentence) {
             mode.current = 'confirm'; pending.current = r.key; pendingMeta.current = { conf: asr, transcript };
             setNotice(`Heard ${r.key} (${opt.label}): press 1 if right, * to change.`);
             void logRef.current('system', 'VOICE_CONFIRM_ASKED', 'CONFIDENCE_ROUTING', `Voice answer ${r.key} at confidence ${asr != null ? asr.toFixed(2) : 'n/a'} (between ${SPEECH_CONFIDENCE.low} and ${SPEECH_CONFIDENCE.high}, ${SPEECH_CONFIDENCE.source}): read back and confirm before moving on.`);

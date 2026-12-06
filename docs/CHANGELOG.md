@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 (6 Dec 2026): fixes from an external panel review
+- Consent: on a Yes/No question only a short, clear answer counts; a sentence such as "main ek kisan hoon" is refused. On other menus a number inside a sentence is confirmed before it is used.
+- "pata nahi", "malum nahi" and "nahi pata" are never read as "No"; the question is asked again.
+- Identity uses the full phone number, so a different number with the same last 4 digits never uses a registered farmer's policy, and erasure matches the farmer's ID and his own cases only.
+- The officer desk shows case details only with sharing consent (scope B).
+- SMS-only farmers can allow reminders by replying HAAN; SMS replies have Odia drafts.
+- A failed withdrawal stays fail-closed after a page reload (session storage); the farmer is told if some data could not be erased.
+- The stated day is anchored at 00:00 IST whatever the browser time zone; pest reviews are labelled PEST_REVIEW.
+- Removed dead code (a duplicated consent check, an unreachable coverage note, a hidden button); corrected the audit-log tamper wording.
+- New `tests/review-fixes.mjs` (36 tests) in `npm test`; the e2e runner now counts a crashed suite as a failure.
+
 ## 1.0.0 (6 Dec 2026): Round 1 submission, Code Relay 5.0
 
 First public release of the HAQSETU prototype.

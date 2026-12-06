@@ -2,6 +2,7 @@
 //  - the demo farmer's profile: trust code, family contact (with consent), nearest CSC and what to carry
 //  - CSC / Saathi visit bookings with a document checklist the CSC ticks
 //  - call-session snapshot so a dropped call RESUMES where it stopped
+import { phoneDigits } from './types';
 import { putPrivateItem, getPrivateItem, listPrivateItems, deletePrivateItem } from '@root/platform/storage';
 
 /** HAQSETU's toll-free number as shown in this DEMO. Not a real or assigned number. */
@@ -10,6 +11,8 @@ export const HAQSETU_TOLLFREE = { display: '1800-000-4247', digits: '18000004247
 export type PolicyStatus = 'active' | 'inactive' | 'unknown';
 export interface FarmerProfile {
     farmerId: string; name: string; maskedPhone: string; trustCode: string;
+    /** Full synthetic number. Identity is matched on this, never on the masked last 4 digits. */
+    phone: string;
     policyRef: string; policyStatus: PolicyStatus;
     plots: { label: string; surveyNumber: string }[];
     family?: { relation: string; maskedPhone: string; city: string };
@@ -17,7 +20,7 @@ export interface FarmerProfile {
 }
 const CSC = { name: 'Raghunathpur CSC', address: 'Panchayat Bhawan, Raghunathpur, Kendrapara Block 4', hours: '10 am – 5 pm, Mon–Sat' };
 export const RAMESH: FarmerProfile = {
-    farmerId: 'FARMER-DEMO-RAMESH', name: 'Ramesh', maskedPhone: '****3210', trustCode: '47',
+    farmerId: 'FARMER-DEMO-RAMESH', name: 'Ramesh', maskedPhone: '****3210', trustCode: '47', phone: '9876543210',
     policyRef: 'POL-RAMESH-001', policyStatus: 'active',
     plots: [{ label: 'Plot 1', surveyNumber: '12/4' }, { label: 'Plot 2', surveyNumber: '12/5' }],
     family: { relation: 'son', maskedPhone: '****6611', city: 'Surat' },
@@ -25,16 +28,21 @@ export const RAMESH: FarmerProfile = {
 };
 /** Synthetic farmer whose (mock) policy is INACTIVE: the engine must say "not confirmed, an officer will check". */
 export const SUNITA: FarmerProfile = {
-    farmerId: 'SYN-F-005', name: 'Sunita', maskedPhone: '****7788', trustCode: '62',
+    farmerId: 'SYN-F-005', name: 'Sunita', maskedPhone: '****7788', trustCode: '62', phone: '9123407788',
     policyRef: 'POL-SYN-F-005', policyStatus: 'inactive',
     plots: [{ label: 'Plot 1', surveyNumber: '7/2' }, { label: 'Plot 2', surveyNumber: '7/3' }],
     csc: CSC,
 };
 /** Callers the demo IVR can recognise (synthetic registry). */
 export const FARMER_REGISTRY: FarmerProfile[] = [RAMESH, SUNITA];
-/** Caller-ID lookup: a registered number resolves to its farmer; anything else is null (unregistered). */
-export function resolveCaller(maskedPhone: string): FarmerProfile | null {
-    return FARMER_REGISTRY.find((f) => f.maskedPhone === maskedPhone) ?? null;
+/**
+ * Caller-ID lookup on the FULL number: a registered number resolves to its farmer; anything else (including a
+ * different number that happens to share the last 4 digits, or a masked number) is null (unregistered).
+ */
+export function resolveCaller(phone: string): FarmerProfile | null {
+    if (phone.includes('*')) return null;
+    const d = phoneDigits(phone);
+    return d.length === 10 ? FARMER_REGISTRY.find((f) => f.phone === d) ?? null : null;
 }
 /**
  * Tier 1 policy adapter (MOCK, demo data). Registry farmers return their own status; any policy the registry
@@ -44,7 +52,6 @@ export function mockPolicyStatus(policyRef: string): PolicyStatus {
     return FARMER_REGISTRY.find((f) => !!policyRef && f.policyRef === policyRef)?.policyStatus ?? 'unknown';
 }
 /** The registered numbers HAQSETU knows (synthetic). Anything else is "unregistered": may report, may not hear status. */
-export const REGISTERED_PHONES = new Set([RAMESH.maskedPhone, '****0937', '****5530', '****4821', '****2210', '****7788', '****1199']);
 
 // PS: "verify documents from other systems instead of asking for uploads". Land, policy and bank seeding are
 // checked against the source systems (demo adapters here); the farmer carries only his Aadhaar card so the CSC

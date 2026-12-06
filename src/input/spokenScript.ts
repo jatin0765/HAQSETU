@@ -17,6 +17,10 @@ export interface SpokenEntry {
 }
 
 export const SPOKEN: SpokenEntry[] = [
+    {
+        screen: ['Kuch record abhi mit nahi paaye. Officer ko bataya gaya hai, woh unhe mitayenge.'],
+        hi: 'कुछ रिकॉर्ड अभी मिट नहीं पाए। ऑफ़िसर को बताया गया है, वह उन्हें मिटाएँगे।',
+    },
     { screen: ['Keet ya rog ka case ek adhikari dekhega. Hum 72 ghante ka koi vaada nahi karte.'], hi: 'कीट या रोग का केस एक अधिकारी देखेगा। हम बहत्तर घंटे का कोई वादा नहीं करते।' },
     { screen: ['Case khul gaya hai. Bima company ko report abhi darj NAHI hui. Ek adhikari aapse sampark karega.'], hi: 'आपका केस खुल गया है। बीमा कंपनी को रिपोर्ट अभी दर्ज नहीं हुई है। एक अधिकारी आपसे संपर्क करेगा।' },
     { screen: ['Anumati ki jaankari abhi padhi nahi ja saki. Insaan se baat: 9'], hi: 'आपकी अनुमति की जानकारी अभी पढ़ी नहीं जा सकी। किसी व्यक्ति से बात करने के लिए नौ दबाइए।' },

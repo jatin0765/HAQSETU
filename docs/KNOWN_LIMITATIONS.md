@@ -13,3 +13,13 @@
 - **Type check** was not run cleanly in the build sandbox (React type packages unavailable offline); run `npm run typecheck` after `npm install`.
 - **Helpline features** (missed-call callback, family SMS, person callback, CSC slots, voice reminder) write real records in this browser but place no real call or SMS. The family contact, trust code and CSC address are synthetic.
 - **Trust code** is a demo of the idea; a real pilot needs codes issued at the CSC/SHG camp and a policy for lost codes.
+
+## Fixed after an external review (6 Dec 2026)
+Consent from a sentence containing a number, "pata nahi" read as "No", identity on the last 4 digits (policy borrowing
+and cross-farmer erasure), scope B not enforced on the officer desk, no SMS consent path, suppression lost on reload,
+time-zone dependent day anchor, pest events labelled as drought, dead code. Each fix has a test in
+`tests/review-fixes.mjs`.
+
+## Still open
+- SMS replies in Odia are drafts, like all Odia text.
+- Prompt read-back happens as the next prompt starts; a clear consent answer is applied first and `*` changes it.

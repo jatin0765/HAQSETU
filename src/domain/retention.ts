@@ -4,8 +4,8 @@
 //   ERASED  : the farmer's SMS outbox (message bodies), stored call notes / free-text descriptions, contact-attempt log,
 //             open callback requests, the language preference on his cases.
 //   KEPT    : the case record itself (case ID, peril, event time, ticket, coverage verdict, timeline) because the report
-//             to the insurer is legally required; the hash-chained audit log (it holds pseudonymous IDs only and cannot be
-//             edited without breaking the chain) - it gets one ERASURE entry instead.
+//             to the insurer is legally required; the hash-chained audit log (it holds pseudonymous IDs only; editing or deleting an entry breaks
+//             the chain, and the pilot anchors it on a server) - it gets one ERASURE entry instead.
 import { listPrivateItems, deletePrivateItem, putPrivateItem } from '@root/platform/storage';
 import { CaseRecord } from './types';
 import { CASES_TABLE } from './caseStore';
@@ -59,11 +59,18 @@ async function purge(table: string, match: (v: any) => boolean): Promise<number>
 
 export async function eraseNonRequiredData(farmerId: string, maskedPhone: string): Promise<ErasureReport> {
     purgeFailures = 0;
-    // Matches the farmer's own SMS and any copy sent to a family member's phone (tagged with his farmerId).
-    const smsErased = await purge(SMS_TABLE, (v) => v.farmerMaskedPhone === maskedPhone || v.farmerId === farmerId);
-    const callNotesErased = await purge(CALL_NOTES_TABLE, (v) => v.farmerId === farmerId || v.maskedPhone === maskedPhone);
-    const contactsErased = await purge(CONTACT_TABLE, (v) => v.maskedPhone === maskedPhone);
-    const callbacksErased = await purge(CALLBACK_TABLE, (v) => v.maskedPhone === maskedPhone && v.status === 'OPEN');
+    void maskedPhone; // kept for callers; never used to match: many people share the same last 4 digits
+    // Only this farmer's rows: matched on his farmerId or on one of his own case IDs (family SMS copies carry his farmerId).
+    const caseIds = new Set<string>();
+    try {
+        const all = await listPrivateItems({ tableName: CASES_TABLE });
+        for (const row of all.items) { try { const c = JSON.parse(row.value) as CaseRecord; if (c.farmerId === farmerId) caseIds.add(c.caseId); } catch { /* skip */ } }
+    } catch { purgeFailures++; }
+    const mine = (v: { farmerId?: string; caseId?: string }) => v.farmerId === farmerId || (!!v.caseId && caseIds.has(v.caseId));
+    const smsErased = await purge(SMS_TABLE, (v) => mine(v));
+    const callNotesErased = await purge(CALL_NOTES_TABLE, (v) => mine(v));
+    const contactsErased = await purge(CONTACT_TABLE, (v) => mine(v));
+    const callbacksErased = await purge(CALLBACK_TABLE, (v) => mine(v) && v.status === 'OPEN');
     let casesStripped = 0, kept = 0;
     const atIso = new Date().toISOString();
     try {

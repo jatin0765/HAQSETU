@@ -12,6 +12,8 @@ export type CallbackReason = 'LOW_CONFIDENCE_SPEECH' | 'KEYPAD_FALLBACK_FAILED' 
 export interface CallbackRequest {
     id: string;
     maskedPhone: string;
+    /** Whose record this is (erasure matches on this, never on the masked number). */
+    farmerId?: string;
     reason: CallbackReason;
     lowConfidenceFlag: boolean;
     caseId?: string;
@@ -24,6 +26,8 @@ export interface CallbackRequest {
 export interface ContactAttempt {
     id: string;
     maskedPhone: string;
+    /** Whose record this is (erasure matches on this, never on the masked number). */
+    farmerId?: string;
     kind: 'CALL' | 'SMS';
     outcome: 'REACHED' | 'NO_ANSWER' | 'HUNG_UP' | 'SMS_FAILED' | 'SMS_SENT';
     caseId?: string;
@@ -36,9 +40,9 @@ function ping() {
 }
 function uid(prefix: string) { return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`; }
 
-export async function bookCallback(input: { maskedPhone: string; reason: CallbackReason; caseId?: string; note?: string; preferredSlot?: string }): Promise<CallbackRequest> {
+export async function bookCallback(input: { maskedPhone: string; farmerId?: string; reason: CallbackReason; caseId?: string; note?: string; preferredSlot?: string }): Promise<CallbackRequest> {
     const cb: CallbackRequest = {
-        id: uid('CB'), maskedPhone: input.maskedPhone, reason: input.reason,
+        id: uid('CB'), maskedPhone: input.maskedPhone, farmerId: input.farmerId, reason: input.reason,
         lowConfidenceFlag: input.reason === 'LOW_CONFIDENCE_SPEECH' || input.reason === 'KEYPAD_FALLBACK_FAILED',
         caseId: input.caseId, createdAtIso: new Date().toISOString(), status: 'OPEN', note: input.note ?? '', preferredSlot: input.preferredSlot,
     };

@@ -9,6 +9,7 @@ import AuditLogViewer from './AuditLogViewer';
 import CaseTimelineView from './CaseTimelineView';
 import { SPEECH_CONFIDENCE } from '../config/ai';
 import { listAllCases, officerAction, listAllPmKisanCases } from '../domain/caseStore';
+import { sharingAllowed } from '../domain/consentLedger';
 import { CaseRecord, CaseStatus } from '../domain/types';
 import { RULE_VERSION } from '../domain/rulesEngine';
 import { ensureSeedCases } from '../domain/seed';
@@ -58,6 +59,8 @@ export default function OfficerDashboard() {
     const { theme, officer, logAudit, officerUnavailable, smsFails, nowMs, casesVersion, bumpCases, clockOffsetHours } = useDemoState();
     const p = getPalette(theme);
     const [cases, setCases] = useState<CaseRecord[]>([]);
+    // Scope B (sharing with the officer and insurer): without it the officer sees no case details.
+    const [shareOk, setShareOk] = useState<Set<string>>(new Set());
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [showAudit, setShowAudit] = useState(false);
     const [loaded, setLoaded] = useState(false);
@@ -80,8 +83,11 @@ export default function OfficerDashboard() {
         if (seeded.failed) { setLoadError('Could not read the case store.'); setLoaded(true); return; }
         const stored = await listAllCases();
         if (stored.failed) { setLoadError(stored.errorMessage ?? 'Could not load the case store.'); setLoaded(true); return; }
+        const ok = new Set<string>();
+        for (const id of new Set(stored.items.map((c) => c.farmerId))) { if (await sharingAllowed(id)) ok.add(id); }
+        setShareOk(ok);
         setCases(stored.items);
-        setSelectedId((cur) => cur ?? sortQueue(stored.items, nowMs())[0]?.caseId ?? null);
+        setSelectedId((cur) => cur ?? sortQueue(stored.items.filter((c) => ok.has(c.farmerId)), nowMs())[0]?.caseId ?? null);
         const pm = await listAllPmKisanCases();
         setPmKisanCount(pm.failed ? null : pm.items.length);
         const cb = await listCallbacks();
@@ -150,8 +156,10 @@ export default function OfficerDashboard() {
     }
 
     const now = nowMs();
-    const blocks = Array.from(new Set(cases.map(blockOf))).sort();
-    const filtered = blockFilter === 'all' ? cases : cases.filter((c) => blockOf(c) === blockFilter);
+    const shared = cases.filter((c) => shareOk.has(c.farmerId));
+    const hiddenNoConsent = cases.length - shared.length;
+    const blocks = Array.from(new Set(shared.map(blockOf))).sort();
+    const filtered = blockFilter === 'all' ? shared : shared.filter((c) => blockOf(c) === blockFilter);
     const q = query.trim().toLowerCase();
     const visible = sortQueue(q ? filtered.filter((c) => `${c.caseId} ${c.farmerMaskedPhone} ${c.peril.replace(/_/g, ' ')} ${c.ticket}`.toLowerCase().includes(q)) : filtered, now);
     const selected = visible.find((c) => c.caseId === selectedId) ?? visible[0] ?? null;
@@ -208,9 +216,14 @@ export default function OfficerDashboard() {
             {loadError ? (
                 <p style={{ ...styles.emptyNote, color: p.dangerText, fontStyle: 'normal' }}>⚠ Could not load the case store: {loadError} — a genuine storage failure, not "no cases yet".</p>
             ) : visible.length === 0 ? (
-                <p style={styles.emptyNote}>{cases.length === 0 ? 'No cases yet.' : q ? 'No case matches the search.' : `No cases in ${blockFilter}.`} Submit a report from the Farmer call or SMS tab — it appears here automatically.</p>
+                <p style={styles.emptyNote}>{cases.length === 0 ? 'No cases yet.' : shared.length === 0 ? `${hiddenNoConsent} case${hiddenNoConsent === 1 ? '' : 's'} hidden: the farmer did not give sharing consent (scope B).` : q ? 'No case matches the search.' : `No cases in ${blockFilter}.`} Submit a report from the Farmer call or SMS tab — it appears here automatically.</p>
             ) : (
                 <div style={styles.boardWrap}>
+                    {hiddenNoConsent > 0 && (
+                        <p data-hq-hidden-cases="1" style={{ margin: '0 0 8px', fontSize: 12.5, color: p.textMuted }}>
+                            {hiddenNoConsent} case{hiddenNoConsent === 1 ? '' : 's'} hidden: the farmer did not give sharing consent (scope B). Details stay private; he files himself via 14447, and reminders still reach him if he allowed them.
+                        </p>
+                    )}
                     <table style={styles.table}>
                         <thead>
                             <tr>

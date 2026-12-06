@@ -52,6 +52,9 @@ async def main():
         meta = cs[0].get('answersMeta', []) if cs else []
         voice = [m for m in meta if m['source'] == 'voice']
         ok(len(meta) >= 5 and any(m['source'] == 'key' for m in meta) and any(abs((m.get('confidence') or 0) - 0.7) < 1e-6 and m['confirmed'] for m in voice) and any((m.get('confidence') or 0) >= 0.95 and not m['confirmed'] for m in voice), f'answersMeta saved on the case: {[(m["question"][:18], m["source"], m.get("confidence"), m["confirmed"]) for m in meta]}')
+        # The farmer agrees to share the dossier (scope B): without it the officer desk hides the case (review fix R8).
+        await pg.locator('.hq-phone button', has_text=re.compile('Next: sharing')).first.click(); await pg.wait_for_timeout(600)
+        await pg.locator('.hq-flip [data-phone-key="1"]').click(); await pg.wait_for_timeout(900)
         await key('End call (red key)'); await pg.wait_for_timeout(300)
         # officer sees source + confidence per answer
         await pg.get_by_role('button', name='CSC & Officer').click(); await pg.wait_for_timeout(300)

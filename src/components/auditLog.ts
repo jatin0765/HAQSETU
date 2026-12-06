@@ -1,5 +1,6 @@
-// Hash-chained audit log: each entry's hash depends on the previous entry's
-// hash, so any later tampering breaks the chain (demo proof of "auditability").
+// Hash-chained audit log: each entry's hash depends on the previous entry's hash, so editing or deleting
+// any single entry breaks the chain and the integrity check shows where. It does NOT stop someone with full
+// access from rewriting the whole chain in this browser: the pilot anchors the chain on the server for that.
 // Uses the browser's native SubtleCrypto (SHA-256) — no external calls.
 
 export interface AuditEntry {

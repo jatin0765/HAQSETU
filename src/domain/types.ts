@@ -179,6 +179,24 @@ export interface PmKisanCaseRecord {
     updatedAtIso: string;
 }
 
+const IST_OFFSET_MS = 5.5 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+/** 00:00 IST of the day `daysAgo` days before `nowMs`, whatever time zone the browser is in. */
+export function istStartOfDayIso(nowMs: number, daysAgo = 0): string {
+    const startIst = Math.floor((nowMs + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+    return new Date(startIst - daysAgo * DAY_MS).toISOString();
+}
+/** The last 10 digits of a phone number (drops +91, spaces and dashes). */
+export function phoneDigits(phone: string): string {
+    return phone.replace(/\D/g, '').slice(-10);
+}
+/** A stable pseudonymous key for a FULL phone number, so identities never collide on the last 4 digits. */
+export function phoneKey(phone: string): string {
+    let h = 0x811c9dc5;
+    for (const ch of phoneDigits(phone)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
+}
+
 export function maskPhone(phone: string): string {
     const digits = phone.replace(/\D/g, '');
     if (digits.length < 4) return '****';

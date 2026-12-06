@@ -3,7 +3,7 @@
 // erase what is not legally required. If the ledger cannot be verified the farmer is put on the in-memory
 // contactSuppressed list (no contact this session) and the caller must show the failure screen, never the
 // "withdrawn" screen. The audit text is built from what actually happened.
-import { withdrawAllConsent, getConsents, contactSuppressed } from './consentLedger';
+import { withdrawAllConsent, getConsents, suppressContact } from './consentLedger';
 import { eraseNonRequiredData, ErasureReport } from './retention';
 import { clearSession } from './helpdesk';
 import type { ConsentScope } from './types';
@@ -23,7 +23,7 @@ export async function withdrawAndErase(farmerId: string, maskedPhone: string, la
     const ok = !reread.failed && (['A', 'B', 'C', 'D'] as ConsentScope[]).every((sc) => scopesWithdrawn.includes(sc));
     if (reread.failed) failures.push('ledger re-read failed');
     else if (!ok) failures.push(`ledger re-read shows scopes withdrawn: ${scopesWithdrawn.join(',') || 'none'}`);
-    if (!ok) contactSuppressed.add(farmerId);
+    if (!ok) suppressContact(farmerId);
     if (!(await clearSession()).ok) failures.push('saved call session could not be cleared');
     const erasure = await eraseNonRequiredData(farmerId, maskedPhone);
     if (erasure.failed > 0) failures.push(`erase incomplete (${erasure.failed} failed)`);

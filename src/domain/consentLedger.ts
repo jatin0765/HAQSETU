@@ -15,8 +15,31 @@ function consentKey(farmerId: string): string {
 export class ConsentStorageError extends Error {}
 export interface ConsentRead { records: ConsentRecord[]; failed: boolean }
 
-/** Farmers whose withdrawal could not be persisted: no contact for them this session, whatever the ledger says. */
+/** Farmers whose withdrawal could not be persisted: no contact for them, whatever the ledger says. */
 export const contactSuppressed = new Set<string>();
+const SUPPRESS_KEY = 'haqsetu-contact-suppressed-v1';
+/**
+ * Suppress all contact for a farmer whose withdrawal could not be saved. The list is also kept in sessionStorage and
+ * (when it works) localStorage, so a page reload in the same tab stays fail-closed. If every store fails, it holds for
+ * this session only; a server-side ledger removes that limit in the pilot.
+ */
+export function suppressContact(farmerId: string): void {
+    contactSuppressed.add(farmerId);
+    const list = JSON.stringify([...contactSuppressed]);
+    for (const store of [globalThis.sessionStorage, globalThis.localStorage]) {
+        try { store?.setItem(SUPPRESS_KEY, list); } catch { /* best effort: the in-memory set still applies */ }
+    }
+}
+/** Restores the suppression list after a reload. */
+export function loadSuppression(): void {
+    for (const store of [globalThis.sessionStorage, globalThis.localStorage]) {
+        try {
+            const raw = store?.getItem(SUPPRESS_KEY);
+            if (raw) for (const id of JSON.parse(raw) as string[]) contactSuppressed.add(id);
+        } catch { /* unreadable store: nothing to restore from it */ }
+    }
+}
+loadSuppression();
 
 /** Writes one scope. THROWS if the ledger cannot be read or written: a consent that is not stored is not given. */
 export async function recordConsent(
@@ -65,6 +88,12 @@ export async function contactDecision(farmerId: string): Promise<ContactDecision
 }
 export async function farmerContactAllowed(farmerId: string): Promise<boolean> {
     return (await contactDecision(farmerId)) === 'allowed';
+}
+/** Scope B: may the officer and insurer see this farmer's case details? Fail-closed: unreadable or absent is "no". */
+export async function sharingAllowed(farmerId: string): Promise<boolean> {
+    if (contactSuppressed.has(farmerId)) return false;
+    const read = await getConsents(farmerId);
+    return !read.failed && hasActiveConsent(read, 'B');
 }
 
 /** Writes 'withdrawn' for A, B, C, D. Throws on the first write that fails (the caller verifies by re-reading). */

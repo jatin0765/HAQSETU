@@ -9,8 +9,13 @@ data = json.load(open(path)) if os.path.exists(path) else {}
 data.setdefault('e2e', {})
 bad = False
 for n in names:
-    out = subprocess.run([sys.executable, f'tests/e2e/{n}.py'], capture_output=True, text=True).stdout
+    proc = subprocess.run([sys.executable, f'tests/e2e/{n}.py'], capture_output=True, text=True)
+    out = proc.stdout
     p = len(re.findall(r'^PASS|: PASS', out, re.M)); f = len(re.findall(r'^FAIL|: FAIL', out, re.M))
+    # A suite that crashes part-way prints no FAIL line for the checks it never reached: count the crash as a failure.
+    if 'Traceback' in proc.stderr or 'Traceback' in out:
+        f += 1
+        print(f'{n}: CRASHED after {p} checks\n' + (proc.stderr or out).strip().splitlines()[-1][:200])
     data['e2e'][n] = {'pass': p, 'fail': f}
     print(f'{n}: {p} pass, {f} fail')
     bad = bad or f > 0 or p == 0

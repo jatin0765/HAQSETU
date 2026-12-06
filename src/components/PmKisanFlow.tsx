@@ -9,6 +9,7 @@ import { getPalette } from './theme';
 import WithdrawKeys from './WithdrawKeys';
 import { withdrawAndErase, withdrawalAuditText } from '../domain/withdrawal';
 import { resolveCaller } from '../domain/helpdesk';
+import { phoneKey } from '../domain/types';
 import { submitPmKisanCase } from '../domain/caseStore';
 import { queueFarmerSms } from '../domain/farmerSms';
 import { PmKisanCategory } from '../domain/types';
@@ -49,11 +50,11 @@ const STALE_HI = '28 November ki list ke hisaab se. Kuch bhi karne se pehle CSC 
 const STALE_OR = '28 November talika anusare. Kichhi kariba purbaru CSC kimba adhikari nku pachharantu.';
 const ENROLLED_REFERENCE_LAST4 = '4821';
 
-export default function PmKisanFlow({ language, unregistered = false, maskedPhone, onExit }: { language: 'Hindi' | 'Odia' | null; unregistered?: boolean; maskedPhone: string; onExit: () => void }) {
+export default function PmKisanFlow({ language, unregistered = false, maskedPhone, phone, onExit }: { language: 'Hindi' | 'Odia' | null; unregistered?: boolean; maskedPhone: string; phone: string; onExit: () => void }) {
     const { sourceApiDown, theme, logAudit, smsFails, pmkStatus, pmkTier, bumpCases } = useDemoState();
     const p = getPalette(theme);
     const lang: 'hi' | 'or' = language === 'Odia' ? 'or' : 'hi';
-    const farmerId = resolveCaller(maskedPhone)?.farmerId ?? `UNVERIFIED-${maskedPhone.slice(-4)}`;
+    const farmerId = resolveCaller(phone)?.farmerId ?? `UNVERIFIED-${phoneKey(phone)}`;
     const say = (hi: string, or: string) => (lang === 'or' ? or : hi);
     const [step, setStep] = useState<PkStep>(unregistered ? 'unregistered' : 'identity');
     const [digits, setDigits] = useState('');
