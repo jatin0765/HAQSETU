@@ -9,7 +9,7 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 |---|---|
 | **Live demo** | [jatin0765.github.io/HAQSETU](https://jatin0765.github.io/HAQSETU/) |
 | **Demo video (3 min)** | [Watch on YouTube](https://youtu.be/qsomvM3MI-g) |
-| **Version** | 1.0.1 · all data is synthetic · no API keys needed for the core journey |
+| **Version** | 1.0.2 · all data is synthetic · no API keys needed for the core journey |
 
 ### At a glance
 - **Who:** smallholder farmers on keypad phones, in Hindi and Odia, with a CSC or Saathi assisted mode.
@@ -304,7 +304,7 @@ flowchart LR
 | Adversarial reject set | 432 trials of number words that are not answers ("ek minute ruko", "mere do khet hain"), plus 12 mixed yes/no + number cases | 0 false accepts |
 | Targeted parser tests | Best-alternative selection, label tie-breaks, the "#" continue rule, fuzzy words, interim early-accept, date phrases | 18 tests |
 | External-review fixes | Consent from sentences, "pata nahi", full-number identity, cross-farmer erasure, SMS consent (`HAAN`), sharing consent on the officer desk, reload-safe suppression, IST day anchor, pest label | 36 tests |
-| Browser (e2e) | Eight suites in headless Chromium with a mocked microphone and speech engine: voice, inbound calls, ease of use, PM-KISAN, privacy, confidence routing, pest alerts, and **static hosting** (serves the folder like GitHub Pages: root URL, full journey, officer dashboard, no failed requests) | 95 checks; a suite that crashes counts as a failure |
+| Browser (e2e) | Eight suites in headless Chromium with a mocked microphone and speech engine: voice, inbound calls, ease of use, PM-KISAN, privacy, confidence routing, pest alerts, and **static hosting** (serves the folder like GitHub Pages: root URL, full journey, officer dashboard, no failed requests) | 96 checks; a suite that crashes counts as a failure |
 | Docs-vs-code consistency | Fails the build if a doc quotes a stale test count or a known-false phrase | every run |
 
 ### Other measurements (5 Dec 2026, mocked speech, headless Chromium)
@@ -323,7 +323,7 @@ Two reviews found and fixed issues before release: an internal QA audit (a cover
 
 **Recogniser accuracy on real phone audio is not measured yet.** Parser results are on written transcripts; the measurement plan is in [`docs/MEASUREMENT_PROTOCOL.md`](docs/MEASUREMENT_PROTOCOL.md).
 
-Last full run: parser 106/106 · in-app 162/162 · e2e voice_flow 19 · inbound_flow 25 · ease_of_use 6 · pmkisan_flow 9 · privacy_flow 13 · confidence_flow 10 · pest_flow 8 · static_host 5 (each e2e suite also asserts zero page and console errors; 6 Dec 2026)
+Last full run: parser 106/106 · in-app 162/162 · e2e voice_flow 19 · inbound_flow 25 · ease_of_use 6 · pmkisan_flow 10 · privacy_flow 13 · confidence_flow 10 · pest_flow 8 · static_host 5 (each e2e suite also asserts zero page and console errors; 6 Dec 2026)
 
 ---
 

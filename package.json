@@ -1,6 +1,6 @@
 {
   "name": "haqsetu-prototype",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "HAQSETU \u2014 voice-first crop-loss reporting helper (Code Relay 5.0 prototype, synthetic data only)",
   "type": "module",

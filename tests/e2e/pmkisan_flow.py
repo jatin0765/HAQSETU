@@ -32,6 +32,16 @@ async def main():
         ok('REGISTERED' in await sysl() and re.search(r'PK-\d+', await say()) is not None, 'key 2 registers a tracked PM-KISAN case')
         sms = await pg.locator('section, div').filter(has_text='PM-KISAN case PK-').count()
         ok(sms > 0, 'an SMS with the case number and next step reaches the farmer')
+        # The newest SMS must be visible in the inbox, not cut off above a scrolled list (6 Dec 2026 bug).
+        # A short inbox (CSS var) makes even two SMS overflow, as a long demo does at full height.
+        await pg.evaluate("""()=>{const w=document.querySelector('[aria-label="Farmer phone SMS inbox"]'); w.style.minHeight='0'; w.style.maxHeight='230px'; w.style.height='230px';}"""); await pg.wait_for_timeout(300)
+        vis = await pg.evaluate("""()=>{const box=document.querySelector('[aria-label="Farmer phone SMS inbox"]'); if(!box) return 'no inbox';
+            const bubbles=[...box.querySelectorAll('button')].filter(b=>/PM-KISAN case PK-/.test(b.textContent)); if(!bubbles.length) return 'no bubble';
+            const body=bubbles[0].parentElement; body.scrollTop=0; const r=bubbles[0].getBoundingClientRect(), v=body.getBoundingClientRect();
+            const cs=getComputedStyle(body); const info=' [bubbles '+body.children.length+', body '+Math.round(v.height)+'/'+body.scrollHeight+', jc '+cs.justifyContent+', wrapH '+Math.round(box.getBoundingClientRect().height)+']';
+            return (r.top >= v.top - 1 && r.top < v.bottom ? 'visible' : 'hidden ' + Math.round(r.top) + ' vs ' + Math.round(v.top)) + info;}""")
+        ok(vis.startswith('visible'), 'the newest SMS (PM-KISAN case) is visible at the top of the inbox: ' + vis)
+        await pg.evaluate("""()=>{const w=document.querySelector('[aria-label="Farmer phone SMS inbox"]'); w.style.minHeight=''; w.style.maxHeight=''; w.style.height='';}""")
         await k('*'); await pg.wait_for_timeout(400)
         ok('MAIN MENU' in await sysl(), '* returns to the main menu')
         await key('End call (red key)'); await pg.wait_for_timeout(500)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2 (7 Dec 2026): SMS inbox fix
+- The farmer's SMS inbox centred its list, so when messages overflowed, the newest SMS at the top was cut off and could not be scrolled to. The list now starts at the top; only the empty state is centred. New check in `tests/e2e/pmkisan_flow.py` (failed before the fix, passes after).
+
 ## 1.0.1 (6 Dec 2026): fixes from an external panel review
 - Consent: on a Yes/No question only a short, clear answer counts; a sentence such as "main ek kisan hoon" is refused. On other menus a number inside a sentence is confirmed before it is used.
 - "pata nahi", "malum nahi" and "nahi pata" are never read as "No"; the question is asked again.

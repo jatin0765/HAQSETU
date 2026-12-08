@@ -69,7 +69,8 @@ export default function FarmerSmsInbox({ maskedPhone }: { maskedPhone: string })
                 <p style={styles.headTitle}>✉ Farmer's phone · SMS · {maskedPhone}</p>
                 {unreadCount > 0 && <span style={styles.badge}>{unreadCount} new</span>}
             </div>
-            <div style={styles.body}>
+            {/* Centre only the empty state: a centred list that overflows cuts off the newest SMS at the top, out of scroll reach. */}
+            <div style={{ ...styles.body, justifyContent: !readFailed && delivered.length === 0 ? 'center' : 'flex-start' }}>
                 {readFailed && <p style={styles.warn}>⚠ Could not read the SMS store — this is a storage failure, not "no messages".</p>}
                 {!readFailed && delivered.length === 0 && (
                     <p style={styles.empty}>{uiLanguage === 'hi' ? 'अभी कोई SMS नहीं। HAQSETU रमेश को जो भी SMS भेजता है, वह यहाँ भी दिखता है।' : 'No SMS yet. Every SMS HAQSETU sends to Ramesh appears here too.'}</p>
