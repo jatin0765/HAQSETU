@@ -8,7 +8,7 @@ Code Relay 5.0, IIT Bhubaneswar · Web2 Track · AI for Bharat · **Sub-track 02
 | | |
 |---|---|
 | **Live demo** | [jatin0765.github.io/HAQSETU](https://jatin0765.github.io/HAQSETU/) |
-| **Demo video (3 min)** | *coming soon* |
+| **Demo video  youtu.be/qsomvM3MI-g
 | **Version** | 1.0.1 · all data is synthetic · no API keys needed for the core journey |
 
 ### At a glance
