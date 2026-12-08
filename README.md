@@ -397,9 +397,9 @@ Full list: [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 **Team Runtime Raita**, Graphic Era Deemed to be University
 
-| Role | Name | Email | Phone | Year |
-|---|---|---|---|---|
-| Team lead | Jatin Prakash | jatinprakash814@gmail.com | 8107216802 | 3rd |
-| Member 1 | Rohit Pandey | iamrohitpandey2007@gmail.com | 8791656141 | 3rd |
-| Member 2 | Bhupesh Singh | pundiry213@gmail.com | 8445019136 | 3rd |
-| Member 3 | Roushan Priyadarshi | roushanyadav82r4@gmail.com | 6207380618 | 3rd |
+| Role | Name | Email | Year |
+|---|---|---|---|
+| Team lead | Jatin Prakash | jatinprakash814@gmail.com | 3rd |
+| Member 1 | Rohit Pandey | iamrohitpandey2007@gmail.com | 3rd |
+| Member 2 | Bhupesh Singh | pundiry213@gmail.com | 3rd |
+| Member 3 | Roushan Priyadarshi | roushanyadav82r4@gmail.com | 3rd |
